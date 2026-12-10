@@ -1,6 +1,6 @@
 import { InfoDisplayTextElement } from "./InfoDisplayTextElement";
 import { getRaycastResults, getClosestTarget } from "../../../include/utils";
-import { currentQuery } from "../../commands/peek";
+import { currentQuery } from "../../commands/peekdisplay";
 import { ItemStack } from "@minecraft/server";
 import { InventoryUtils } from "../../classes/InventoryUtils";
 
@@ -15,7 +15,7 @@ class PeekInventory extends InfoDisplayTextElement {
 		const ruleData = {			description: { translate: 'rules.infoDisplay.peekInventory' },
 			contingentRules: ['target'],
 			globalContingentRules: ['allowPeekInventory'],
-			wikiDescription: 'Shows the inventory of the block or entity you are targeting in your InfoDisplay. Requires the `allowPeekInventory` global rule to be enabled.'
+			wikiDescription: 'Shows the inventory of the block or entity you are targeting in your InfoDisplay. Use `/peekdisplay` to highlight items that match a search term. Requires the `allowPeekInventory` global rule to be enabled.'
 		};
         super(ruleData, displayLine, false);
         this.player = player;
