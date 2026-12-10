@@ -1,10 +1,14 @@
+import { ShulkerBoxNesting } from "../ShulkerBoxNesting";
+
 export class PeekView {
     static MAX_SLOTS = 54;
 
     #container;
+    #containerTypeId;
 
-    constructor(container) {
+    constructor(container, containerTypeId = void 0) {
         this.#container = container;
+        this.#containerTypeId = containerTypeId;
     }
 
     get size() {
@@ -16,6 +20,8 @@ export class PeekView {
     }
 
     setItem(slotIndex, itemStack) {
+        if (ShulkerBoxNesting.isBannedIn(this.#containerTypeId, itemStack))
+            return;
         this.#container.setItem(slotIndex, itemStack);
     }
 

@@ -32,4 +32,34 @@ describe('PeekView', () => {
     it('has no placeholders for ordinary containers', () => {
         expect(new PeekView(new Container({ size: 27 })).isPlaceholderSlot(0)).toBe(false);
     });
+
+    describe('mirroring a shulker box', () => {
+        it.each(['minecraft:red_shulker_box', 'minecraft:undyed_shulker_box'])('refuses to write a shulker box into %s', typeId => {
+            const container = new Container({ size: 27 });
+            new PeekView(container, typeId).setItem(0, new ItemStack('minecraft:blue_shulker_box'));
+            expect(container.getItem(0)).toBeUndefined();
+        });
+
+        it('still writes other items, including bundles', () => {
+            const container = new Container({ size: 27 });
+            const view = new PeekView(container, 'minecraft:red_shulker_box');
+            view.setItem(0, new ItemStack('minecraft:stone', 3));
+            view.setItem(1, new ItemStack('minecraft:bundle'));
+            expect(container.getItem(0)?.typeId).toBe('minecraft:stone');
+            expect(container.getItem(1)?.typeId).toBe('minecraft:bundle');
+        });
+
+        it('still clears slots', () => {
+            const container = new Container({ size: 27 });
+            container.setItem(0, new ItemStack('minecraft:stone'));
+            new PeekView(container, 'minecraft:red_shulker_box').setItem(0, void 0);
+            expect(container.getItem(0)).toBeUndefined();
+        });
+    });
+
+    it('writes shulker boxes into other containers', () => {
+        const container = new Container({ size: 27 });
+        new PeekView(container, 'minecraft:chest').setItem(0, new ItemStack('minecraft:blue_shulker_box'));
+        expect(container.getItem(0)?.typeId).toBe('minecraft:blue_shulker_box');
+    });
 });

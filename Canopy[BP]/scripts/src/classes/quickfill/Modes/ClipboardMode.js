@@ -22,13 +22,14 @@ export class ClipboardMode extends QuickFillMode {
         return quickFillModes.CLIPBOARD.name;
     }
 
-    onFillInteraction(container, heldItemStack, blockLocalizationKey) {
+    onFillInteraction(container, heldItemStack, blockLocalizationKey, containerTypeId) {
         let transferOptions;
         if (this.player.getGameMode() === GameMode.Creative) {
             transferOptions = {
                 take: ConjureTransferStrategy,
                 put: FirstEmptySlotTransferStrategy,
                 to: container,
+                toTypeId: containerTypeId,
                 wildcardItemStack: heldItemStack
             };
         } else {
@@ -37,6 +38,7 @@ export class ClipboardMode extends QuickFillMode {
                 put: SlotTransferStrategy,
                 from: this.playerContainer,
                 to: container,
+                toTypeId: containerTypeId,
                 wildcardItemStack: heldItemStack
             };
         }

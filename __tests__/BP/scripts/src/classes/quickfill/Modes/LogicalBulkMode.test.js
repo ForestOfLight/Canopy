@@ -60,6 +60,16 @@ describe('LogicalBulkMode', () => {
 
             expect(contents(container)).toEqual([['oak_log', 64], ['oak_log', 64]]);
         });
+
+        test.each([GameMode.Survival, GameMode.Creative])('in %s, does not fill an empty shulker box with a held shulker box', (gameMode) => {
+            const { player, inventory } = playerWith(gameMode, { 0: stack('red_shulker_box') });
+            const container = containerOf(3);
+
+            new LogicalBulkMode(player).onFillInteraction(container, stack('red_shulker_box'), void 0, 'minecraft:red_shulker_box');
+
+            expect(container.emptySlotsCount).toBe(3);
+            expect(countOf(inventory, 'red_shulker_box')).toBe(1);
+        });
     });
 
     describe('onTakeInteraction()', () => {

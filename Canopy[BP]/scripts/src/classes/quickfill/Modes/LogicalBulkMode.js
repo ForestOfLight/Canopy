@@ -20,7 +20,7 @@ export class LogicalBulkMode extends QuickFillMode {
         return quickFillModes.LOGICAL_BULK.name;
     }
 
-    onFillInteraction(container, heldItemStack, blockLocalizationKey) {
+    onFillInteraction(container, heldItemStack, blockLocalizationKey, containerTypeId) {
         const logicalItemStack = this.#getMostCommonItemStack(container) || heldItemStack;
         let transferOptions;
         if (this.player.getGameMode() === GameMode.Creative) {
@@ -28,6 +28,7 @@ export class LogicalBulkMode extends QuickFillMode {
                 take: ConjureTransferStrategy,
                 put: VanillaTransferStrategy,
                 to: container,
+                toTypeId: containerTypeId,
                 wildcardItemStack: logicalItemStack
             };
         } else {
@@ -36,6 +37,7 @@ export class LogicalBulkMode extends QuickFillMode {
                 put: SlotTransferStrategy,
                 from: this.playerContainer,
                 to: container,
+                toTypeId: containerTypeId,
                 wildcardItemStack: logicalItemStack
             };
         }

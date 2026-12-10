@@ -81,7 +81,7 @@ export class QuickFillPlayer {
             } else if (this.#isSneaking()) {
                 this.#mode.onTakeInteraction(container, heldItemStack, target.localizationKey);
             } else {
-                this.#mode.onFillInteraction(container, heldItemStack, target.localizationKey);
+                this.#mode.onFillInteraction(container, heldItemStack, target.localizationKey, target.typeId);
             }
         });
     }

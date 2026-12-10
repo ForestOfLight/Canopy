@@ -34,6 +34,6 @@ export class PeekTarget {
         const container = PeekTarget.containerOf(this.#target);
         if (container === void 0)
             return void 0;
-        return new PeekView(container);
+        return new PeekView(container, this.#target.typeId);
     }
 }
