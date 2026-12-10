@@ -71,6 +71,7 @@ describe('playerSit', () => {
             id: 'player1',
             isOnGround: true,
             location: { x: 0, y: 0, z: 0 },
+            dimension: { id: 'minecraft:overworld' },
             getRotation: () => ({ x: 0, y: 0 }),
             startPassengerOfBlock: vi.fn()
         };
@@ -81,16 +82,18 @@ describe('playerSit', () => {
         expect(sitSpy).toHaveBeenCalledWith(player1);
     });
 
-    test('should seat the player on the block they are standing in, at their exact position and facing', () => {
+    test('should seat the player on the block underneath them, at their exact position and facing', () => {
         const player = {
+            id: 'seatPlayer',
             location: { x: 10.25, y: 64.5, z: -3.75 },
+            dimension: { id: 'minecraft:overworld' },
             getRotation: () => ({ x: 15, y: 90 }),
             startPassengerOfBlock: vi.fn()
         };
         playerSit.sit(player);
         expect(player.startPassengerOfBlock).toHaveBeenCalledWith(
-            { x: 10, y: 64, z: -4 },
-            { x: 0.25, y: 0.5, z: 0.25 },
+            { x: 10, y: 63, z: -4 },
+            { x: 0.25, y: 2.5, z: 0.25 },
             90,
             180,
             'Riding'
@@ -138,5 +141,100 @@ describe('playerSit', () => {
         vi.advanceTimersByTime(playerSit.sneakSpeedMs - 1);
         playerSit.onPlayerStartSneak({ player: player1 });
         expect(sitSpy).not.toHaveBeenCalled();
+    });
+
+    describe('standing up', () => {
+        const overworld = { id: 'minecraft:overworld' };
+        const nether = { id: 'minecraft:nether' };
+
+        function makeSitter(overrides = {}) {
+            return {
+                id: 'sitter',
+                isValid: true,
+                isPassengerOfBlock: false,
+                location: { x: 10.25, y: 64, z: -3.75 },
+                dimension: overworld,
+                getRotation: () => ({ x: 0, y: 90 }),
+                startPassengerOfBlock: vi.fn(),
+                teleport: vi.fn(),
+                ...overrides
+            };
+        }
+
+        afterEach(() => {
+            playerSit.sitters = {};
+        });
+
+        test('should teleport the player back to where they sat down when they get up', () => {
+            const player = makeSitter();
+            playerSit.sit(player);
+            player.isPassengerOfBlock = true;
+            playerSit.onTick();
+            player.isPassengerOfBlock = false;
+            player.location = { x: 10.25, y: 66, z: -3.75 };
+            playerSit.onTick();
+            expect(player.teleport).toHaveBeenCalledWith({ x: 10.25, y: 64, z: -3.75 }, { dimension: overworld });
+        });
+
+        test('should not teleport the player while they are still sitting', () => {
+            const player = makeSitter();
+            playerSit.sit(player);
+            player.isPassengerOfBlock = true;
+            playerSit.onTick();
+            playerSit.onTick();
+            expect(player.teleport).not.toHaveBeenCalled();
+        });
+
+        test('should only teleport the player once per sit', () => {
+            const player = makeSitter();
+            playerSit.sit(player);
+            player.isPassengerOfBlock = true;
+            playerSit.onTick();
+            player.isPassengerOfBlock = false;
+            playerSit.onTick();
+            playerSit.onTick();
+            expect(player.teleport).toHaveBeenCalledTimes(1);
+        });
+
+        test('should stop tracking a player who never ends up seated', () => {
+            const player = makeSitter();
+            playerSit.sit(player);
+            for (let i = 0; i <= playerSit.seatTimeoutTicks; i++)
+                playerSit.onTick();
+            expect(playerSit.sitters[player.id]).toBeUndefined();
+            expect(player.teleport).not.toHaveBeenCalled();
+        });
+
+        test('should not teleport a player who was moved far away from their seat', () => {
+            const player = makeSitter();
+            playerSit.sit(player);
+            player.isPassengerOfBlock = true;
+            playerSit.onTick();
+            player.isPassengerOfBlock = false;
+            player.location = { x: 500, y: 64, z: 500 };
+            playerSit.onTick();
+            expect(player.teleport).not.toHaveBeenCalled();
+            expect(playerSit.sitters[player.id]).toBeUndefined();
+        });
+
+        test('should not teleport a player who changed dimensions while sitting', () => {
+            const player = makeSitter();
+            playerSit.sit(player);
+            player.isPassengerOfBlock = true;
+            playerSit.onTick();
+            player.isPassengerOfBlock = false;
+            player.dimension = nether;
+            playerSit.onTick();
+            expect(player.teleport).not.toHaveBeenCalled();
+        });
+
+        test('should stop tracking players who are no longer valid', () => {
+            const player = makeSitter();
+            playerSit.sit(player);
+            player.isValid = false;
+            playerSit.onTick();
+            expect(playerSit.sitters[player.id]).toBeUndefined();
+            expect(player.teleport).not.toHaveBeenCalled();
+        });
     });
 });
