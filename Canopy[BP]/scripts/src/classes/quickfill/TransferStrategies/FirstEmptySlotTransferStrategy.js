@@ -1,5 +1,5 @@
 import { TransferStrategy } from "./TransferStrategy";
-import { ShulkerBoxNesting } from "../ShulkerBoxNesting";
+import { ShulkerBoxNesting } from "../../ShulkerBoxNesting";
 
 export class FirstEmptySlotTransferStrategy extends TransferStrategy {
     static ignoresSlotIndex = true;

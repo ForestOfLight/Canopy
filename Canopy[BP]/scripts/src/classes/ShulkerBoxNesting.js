@@ -12,4 +12,8 @@ export class ShulkerBoxNesting {
     static isBanned(container, itemStack) {
         return shulkerBoxContainers.has(container) && this.isShulkerBox(itemStack?.typeId);
     }
+
+    static isBannedIn(containerTypeId, itemStack) {
+        return this.isShulkerBox(containerTypeId) && this.isShulkerBox(itemStack?.typeId);
+    }
 }

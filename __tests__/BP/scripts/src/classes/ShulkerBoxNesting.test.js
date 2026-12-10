@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { BlockComponentTypes, ButtonState, GameMode } from "@minecraft/server";
+import { BlockComponentTypes, ButtonState, EntityComponentTypes, GameMode, VirtualContainer } from "@minecraft/server";
 import { CustomForm } from "@minecraft/server-ui";
 import { scheduler as mockScheduler } from "@forestoflight/minecraft-vitest-mocks";
-import { ShulkerBoxNesting } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/ShulkerBoxNesting";
-import { QuickFillPlayer } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/QuickFillPlayer";
-import { BulkMode } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/BulkMode";
-import { ClipboardMode } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/ClipboardMode";
-import { LogicalBulkMode } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/LogicalBulkMode";
-import { MergeMode } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/MergeMode";
-import { SlotTransferStrategy } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/TransferStrategies/SlotTransferStrategy";
-import { VanillaTransferStrategy } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/TransferStrategies/VanillaTransferStrategy";
-import { FirstEmptySlotTransferStrategy } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/TransferStrategies/FirstEmptySlotTransferStrategy";
-import { containerOf, contents, countOf, playerWith, stack } from "./Modes/helpers";
+import { ShulkerBoxNesting } from "../../../../../Canopy[BP]/scripts/src/classes/ShulkerBoxNesting";
+import { QuickFillPlayer } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/QuickFillPlayer";
+import { BulkMode } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/BulkMode";
+import { ClipboardMode } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/ClipboardMode";
+import { LogicalBulkMode } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/LogicalBulkMode";
+import { MergeMode } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/MergeMode";
+import { SlotTransferStrategy } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/TransferStrategies/SlotTransferStrategy";
+import { VanillaTransferStrategy } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/TransferStrategies/VanillaTransferStrategy";
+import { FirstEmptySlotTransferStrategy } from "../../../../../Canopy[BP]/scripts/src/classes/quickfill/TransferStrategies/FirstEmptySlotTransferStrategy";
+import { PeekTarget } from "../../../../../Canopy[BP]/scripts/src/classes/peek/PeekTarget";
+import { VirtualContainerSession } from "../../../../../Canopy[BP]/scripts/src/classes/proxy/VirtualContainerSession";
+import { containerOf, contents, countOf, playerWith, stack } from "./quickfill/Modes/helpers";
 
 const shulkerBoxContainerOf = (size, items) => {
     const container = containerOf(size, items);
@@ -46,6 +48,22 @@ describe('ShulkerBoxNesting', () => {
 
         test('allows shulker boxes in other containers', () => {
             expect(ShulkerBoxNesting.isBanned(containerOf(3), stack('red_shulker_box'))).toBe(false);
+        });
+    });
+
+    describe('isBannedIn()', () => {
+        test('bans shulker boxes from a shulker box type', () => {
+            expect(ShulkerBoxNesting.isBannedIn('minecraft:red_shulker_box', stack('blue_shulker_box'))).toBe(true);
+        });
+
+        test('allows other items in a shulker box type', () => {
+            expect(ShulkerBoxNesting.isBannedIn('minecraft:red_shulker_box', stack('bundle'))).toBe(false);
+            expect(ShulkerBoxNesting.isBannedIn('minecraft:red_shulker_box', void 0)).toBe(false);
+        });
+
+        test('allows shulker boxes in other types', () => {
+            expect(ShulkerBoxNesting.isBannedIn('minecraft:chest', stack('blue_shulker_box'))).toBe(false);
+            expect(ShulkerBoxNesting.isBannedIn(void 0, stack('blue_shulker_box'))).toBe(false);
         });
     });
 
@@ -194,6 +212,57 @@ describe('ShulkerBoxNesting', () => {
             fill(GameMode.Survival, blockWith(container, 'minecraft:chest'), stack('blue_shulker_box'), { 0: stack('blue_shulker_box') });
 
             expect(countOf(container, 'blue_shulker_box')).toBe(1);
+        });
+    });
+
+    describe('through a peek session', () => {
+        const peekSessionOn = (typeId) => {
+            const blockContainer = containerOf(27);
+            const block = {
+                typeId,
+                isValid: true,
+                localizationKey: `tile.${typeId.replace('minecraft:', '')}.name`,
+                getComponent: vi.fn(type => type === BlockComponentTypes.Inventory ? { container: blockContainer } : void 0)
+            };
+            const { player, inventory } = playerWith(GameMode.Creative);
+            player.isValid = true;
+            player.getComponent.mockImplementation(type => type === EntityComponentTypes.Inventory ? { container: inventory } : void 0);
+            const screen = new VirtualContainer({ size: 27, title: block.localizationKey });
+            const session = new VirtualContainerSession(player, new PeekTarget(block), screen);
+            session.mirror();
+            const place = (slot, itemStack) => {
+                screen.setItem(slot, itemStack);
+                session.onItemChange({ slot, beforeItemStack: void 0, itemStack });
+            };
+            return { blockContainer, inventory, screen, place };
+        };
+
+        test('rejects a shulker box placed into a peeked shulker box and gives it back to the player', () => {
+            const { blockContainer, inventory, screen, place } = peekSessionOn('minecraft:red_shulker_box');
+
+            place(0, stack('blue_shulker_box'));
+
+            expect(blockContainer.getItem(0)).toBeUndefined();
+            expect(screen.getItem(0)).toBeUndefined();
+            expect(countOf(inventory, 'blue_shulker_box')).toBe(1);
+        });
+
+        test('still accepts other items in a peeked shulker box', () => {
+            const { blockContainer, inventory, place } = peekSessionOn('minecraft:red_shulker_box');
+
+            place(0, stack('stone', 5));
+
+            expect(blockContainer.getItem(0)?.typeId).toBe('minecraft:stone');
+            expect(countOf(inventory, 'stone')).toBe(0);
+        });
+
+        test('still accepts shulker boxes in a peeked chest', () => {
+            const { blockContainer, inventory, place } = peekSessionOn('minecraft:chest');
+
+            place(0, stack('blue_shulker_box'));
+
+            expect(blockContainer.getItem(0)?.typeId).toBe('minecraft:blue_shulker_box');
+            expect(countOf(inventory, 'blue_shulker_box')).toBe(0);
         });
     });
 });

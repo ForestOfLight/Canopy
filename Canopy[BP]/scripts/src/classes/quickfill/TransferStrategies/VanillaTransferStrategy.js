@@ -1,6 +1,6 @@
 import { InventoryUtils } from "../../InventoryUtils";
 import { TransferStrategy } from "./TransferStrategy";
-import { ShulkerBoxNesting } from "../ShulkerBoxNesting";
+import { ShulkerBoxNesting } from "../../ShulkerBoxNesting";
 
 export class VanillaTransferStrategy extends TransferStrategy {
     static ignoresSlotIndex = true;

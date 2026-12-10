@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { Container, EntityComponentTypes } from '@minecraft/server';
+import { Container, EntityComponentTypes, ItemStack } from '@minecraft/server';
 import { PeekTarget } from '../../../../../../Canopy[BP]/scripts/src/classes/peek/PeekTarget';
 import { PeekView } from '../../../../../../Canopy[BP]/scripts/src/classes/peek/PeekView';
 
@@ -34,6 +34,12 @@ describe('PeekTarget', () => {
         const view = new PeekTarget(makeTarget()).resolveView();
         expect(view).toBeInstanceOf(PeekView);
         expect(view.size).toBe(27);
+    });
+
+    it('resolves a view that refuses shulker boxes when the target is a shulker box', () => {
+        const view = new PeekTarget(makeTarget({ typeId: 'minecraft:red_shulker_box' })).resolveView();
+        view.setItem(0, new ItemStack('minecraft:blue_shulker_box'));
+        expect(container.getItem(0)).toBeUndefined();
     });
 
     it('has no view once the target lost its inventory', () => {
