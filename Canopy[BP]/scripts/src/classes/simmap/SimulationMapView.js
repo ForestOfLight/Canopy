@@ -38,7 +38,7 @@ export function getChunkMapMessage(dimension, location, distance) {
     const loadedChunks = getLoadedChunkSet(dimension, center, distance);
     return { rawtext: [
         { translate: 'commands.simmap.header', with: [getColoredDimensionName(dimension.id), `[${center.x}, ${center.z}]`] },
-        { text: ` §7(r${distance}): §a${loadedChunks.size}\n` },
+        { text: ` §7(r${distance}): §a${loadedChunks.size}\n\n` },
         formatVisualChunkMap(loadedChunks, center, distance)
     ] };
 }

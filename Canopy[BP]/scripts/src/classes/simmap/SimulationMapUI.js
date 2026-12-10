@@ -20,10 +20,10 @@ export class SimulationMapUI {
         const preview = new ObservableUIRawMessage({ text: '' });
 
         form.label(summary);
+        form.divider();
         form.label(preview);
-        form.divider();
+        form.spacer();
         this.#addInputControls(form, inputs);
-        form.divider();
         const showError = this.#addErrorLabel(form);
         form.button({ translate: 'commands.simmap.ui.send' }, () => this.#sendToInfoDisplay(form, inputs, showError));
         form.button({ translate: 'commands.simmap.ui.print' }, () => this.#printToChat(form, inputs, showError));
@@ -69,7 +69,9 @@ export class SimulationMapUI {
         form.dropdown({ translate: 'commands.simmap.ui.dimension' }, inputs.dimensionIndex, dimensionItems, { visible });
         form.textField({ translate: 'commands.simmap.ui.x' }, inputs.x, { visible });
         form.textField({ translate: 'commands.simmap.ui.z' }, inputs.z, { visible });
+        form.spacer();
         form.button({ translate: 'commands.simmap.ui.usePosition' }, () => this.#useCurrentPosition(inputs), { visible });
+        form.divider();
     }
 
     readConfig(inputs) {
