@@ -4,7 +4,7 @@ import { scheduler as mockScheduler } from "@forestoflight/minecraft-vitest-mock
 import { QuickFillPlayer } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/QuickFillPlayer";
 import { BulkMode } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/BulkMode";
 import { ClipboardMode } from "../../../../../../Canopy[BP]/scripts/src/classes/quickfill/Modes/ClipboardMode";
-import { containerOf, stack } from "./Modes/helpers";
+import { containerOf, contents, countOf, playerWith, stack } from "./Modes/helpers";
 
 const blockWith = (container, typeId = 'minecraft:chest') => ({
     typeId,
@@ -177,7 +177,7 @@ describe('QuickFillPlayer', () => {
             interact(quickFillPlayer, { itemStack: heldItemStack });
             flushScheduledRuns();
 
-            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'tile.chest.name');
+            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'tile.chest.name', 'minecraft:chest');
             expect(quickFillPlayer.mode.onTakeInteraction).not.toHaveBeenCalled();
         });
 
@@ -321,7 +321,7 @@ describe('QuickFillPlayer', () => {
             interact(quickFillPlayer, { itemStack: heldItemStack });
             flushScheduledRuns();
 
-            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'entity.chest_minecart.name');
+            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'entity.chest_minecart.name', 'minecraft:chest_minecart');
             expect(quickFillPlayer.mode.onTakeInteraction).not.toHaveBeenCalled();
         });
 
@@ -345,74 +345,6 @@ describe('QuickFillPlayer', () => {
             expect(container.clearAll).toHaveBeenCalledTimes(1);
             expect(quickFillPlayer.mode.onTakeInteraction).not.toHaveBeenCalled();
             expect(quickFillPlayer.mode.onFillInteraction).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('onAttackEntity()', () => {
-        let container;
-
-        beforeEach(() => {
-            mockScheduler.reset();
-            container = containerOf(3, { 0: stack('stone') });
-        });
-
-        const attack = (quickFillPlayer, options = {}) => {
-            const target = options.target ?? entityWith(container);
-            const itemStack = 'itemStack' in options ? options.itemStack : stack('golden_sword');
-            const event = { target, itemStack, cancel: false };
-            quickFillPlayer.onAttackEntity(event);
-            return event;
-        };
-
-        test.each([GameMode.Survival, GameMode.Adventure, GameMode.Creative])('cancels the attack and opens the configure interaction next tick in %s', (gameMode) => {
-            const quickFillPlayer = makeQuickFillPlayer({ gameMode }, { configurable: true });
-
-            const event = attack(quickFillPlayer);
-            expect(quickFillPlayer.mode.onConfigureInteraction).not.toHaveBeenCalled();
-            flushScheduledRuns();
-
-            expect(event.cancel).toBe(true);
-            expect(quickFillPlayer.mode.onConfigureInteraction).toHaveBeenCalledWith(container, 'entity.chest_minecart.name');
-        });
-
-        test('lets the attack happen when the mode has no configure interaction', () => {
-            const quickFillPlayer = makeQuickFillPlayer({}, { configurable: false });
-
-            const event = attack(quickFillPlayer);
-            flushScheduledRuns();
-
-            expect(event.cancel).toBe(false);
-            expect(quickFillPlayer.mode.onConfigureInteraction).not.toHaveBeenCalled();
-        });
-
-        test('lets players be attacked normally', () => {
-            const quickFillPlayer = makeQuickFillPlayer({}, { configurable: true });
-
-            const event = attack(quickFillPlayer, { target: entityWith(container, 'minecraft:player') });
-            flushScheduledRuns();
-
-            expect(event.cancel).toBe(false);
-            expect(quickFillPlayer.mode.onConfigureInteraction).not.toHaveBeenCalled();
-        });
-
-        test('lets entities without an inventory be attacked normally', () => {
-            const quickFillPlayer = makeQuickFillPlayer({}, { configurable: true });
-
-            const event = attack(quickFillPlayer, { target: entityWith(void 0, 'minecraft:cow') });
-            flushScheduledRuns();
-
-            expect(event.cancel).toBe(false);
-            expect(quickFillPlayer.mode.onConfigureInteraction).not.toHaveBeenCalled();
-        });
-
-        test('lets the attack happen when the player is not holding an item', () => {
-            const quickFillPlayer = makeQuickFillPlayer({}, { configurable: true });
-
-            const event = attack(quickFillPlayer, { itemStack: void 0 });
-            flushScheduledRuns();
-
-            expect(event.cancel).toBe(false);
-            expect(quickFillPlayer.mode.onConfigureInteraction).not.toHaveBeenCalled();
         });
     });
 
@@ -555,6 +487,39 @@ describe('QuickFillPlayer', () => {
             quickFillPlayer.onStartBreakingBlock({ block: blockWith(void 0, 'minecraft:stone') });
 
             expect(quickFillPlayer.mode.onConfigureInteraction).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('shulker boxes', () => {
+        const fill = (gameMode, block, heldItemStack, inventoryItems) => {
+            const { player, inventory } = playerWith(gameMode, inventoryItems);
+            player.inputInfo.getButtonState.mockReturnValue(ButtonState.Released);
+            const quickFillPlayer = new QuickFillPlayer(player);
+            quickFillPlayer.setMode(BulkMode);
+            quickFillPlayer.onInteractWithBlock({ block, itemStack: heldItemStack, cancel: false, isFirstEvent: true });
+            flushScheduledRuns();
+            return inventory;
+        };
+
+        beforeEach(() => {
+            mockScheduler.reset();
+        });
+
+        test.each([GameMode.Survival, GameMode.Creative])('in %s, does not bulk fill a shulker box block with shulker boxes', (gameMode) => {
+            const container = containerOf(3);
+
+            const inventory = fill(gameMode, blockWith(container, 'minecraft:red_shulker_box'), stack('blue_shulker_box'), { 0: stack('blue_shulker_box') });
+
+            expect(contents(container)).toEqual([void 0, void 0, void 0]);
+            expect(countOf(inventory, 'blue_shulker_box')).toBe(1);
+        });
+
+        test('bulk fills a chest with shulker boxes', () => {
+            const container = containerOf(3);
+
+            fill(GameMode.Survival, blockWith(container, 'minecraft:chest'), stack('blue_shulker_box'), { 0: stack('blue_shulker_box') });
+
+            expect(countOf(container, 'blue_shulker_box')).toBe(1);
         });
     });
 });

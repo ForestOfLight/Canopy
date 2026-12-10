@@ -134,6 +134,7 @@ export const meleeMobs = [
     'elder_guardian',
     'ender_dragon',
     'endermite',
+    'frostbite',
     'iron_golem',
     'piglin_brute',
     'player',

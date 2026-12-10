@@ -62,6 +62,17 @@ describe('MergeMode', () => {
             expect(contents(container)).toEqual([['stone', 40], void 0]);
             expect(countOf(inventory, 'stone')).toBe(0);
         });
+
+        test('does not merge shulker boxes into a shulker box', () => {
+            const { player, inventory } = playerWith(GameMode.Survival, { 0: stack('red_shulker_box'), 1: stack('stone', 10) });
+            const container = containerOf(3, { 0: stack('red_shulker_box'), 1: stack('stone', 1) });
+
+            new MergeMode(player).onFillInteraction(container, stack('stone'), void 0, 'minecraft:red_shulker_box');
+
+            expect(countOf(container, 'red_shulker_box')).toBe(1);
+            expect(countOf(container, 'stone')).toBe(11);
+            expect(countOf(inventory, 'red_shulker_box')).toBe(1);
+        });
     });
 
     describe('onTakeInteraction()', () => {

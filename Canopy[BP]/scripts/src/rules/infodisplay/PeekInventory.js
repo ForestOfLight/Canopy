@@ -1,7 +1,7 @@
 import { InfoDisplayTextElement } from "./InfoDisplayTextElement";
 import { getRaycastResults, getClosestTarget } from "../../../include/utils";
-import { currentQuery } from "../../commands/peek";
-import { ItemStack } from "@minecraft/server";
+import { currentQuery } from "../../commands/peekdisplay";
+import { ItemComponentTypes, ItemStack } from "@minecraft/server";
 import { InventoryUtils } from "../../classes/InventoryUtils";
 
 class PeekInventory extends InfoDisplayTextElement {
@@ -15,7 +15,7 @@ class PeekInventory extends InfoDisplayTextElement {
 		const ruleData = {			description: { translate: 'rules.infoDisplay.peekInventory' },
 			contingentRules: ['target'],
 			globalContingentRules: ['allowPeekInventory'],
-			wikiDescription: 'Shows the inventory of the block or entity you are targeting in your InfoDisplay. Requires the `allowPeekInventory` global rule to be enabled.'
+			wikiDescription: 'Shows the inventory of the block or entity you are targeting in your InfoDisplay. Use `/peekdisplay` to highlight items that match a search term. Requires the `allowPeekInventory` global rule to be enabled.'
 		};
         super(ruleData, displayLine, false);
         this.player = player;
@@ -53,11 +53,11 @@ class PeekInventory extends InfoDisplayTextElement {
 		for (let i = 0; i < container.size; i++) {
 			try {
 				const itemStack = container.getItem(i);
-				const itemType = itemStack.typeId;
-				if (items[itemType])
-					items[itemType] += itemStack.amount;
-				else
-					items[itemType] = itemStack.amount;
+				const typeId = itemStack.typeId;
+				const slotUsage = this.getSlotUsage(itemStack);
+				const key = slotUsage === void 0 ? typeId : `${typeId}|${slotUsage}`;
+				items[key] ??= { typeId, slotUsage, amount: 0 };
+				items[key].amount += itemStack.amount;
 			} catch {
 				continue;
 			}
@@ -65,16 +65,29 @@ class PeekInventory extends InfoDisplayTextElement {
 		return items;
 	}
 
+	getSlotUsage(itemStack) {
+		try {
+			const container = itemStack.getComponent(ItemComponentTypes.Inventory)?.container;
+			if (!container)
+				return void 0;
+			return `${container.size - container.emptySlotsCount}/${container.size}`;
+		} catch {
+			return void 0;
+		}
+	}
+
 	formatCountedItems(itemCounts) {
 		const output = { rawtext: [{ text: `§r` }] };
-		if (Object.keys(itemCounts).length > 0) {
-			for (const itemType in itemCounts) {
-				if (this.includesQuery(itemType, currentQuery[this.player.name]))
+		const entries = Object.values(itemCounts);
+		if (entries.length > 0) {
+			for (const { typeId, slotUsage, amount } of entries) {
+				if (this.includesQuery(typeId, currentQuery[this.player.name]))
 					output.rawtext.push({ text: `§c` });
 				else
 					output.rawtext.push({ text: `§r` });
-				output.rawtext.push({ translate: new ItemStack(itemType).localizationKey });
-				output.rawtext.push({ text: `: ${itemCounts[itemType]}\n` });
+				output.rawtext.push({ translate: new ItemStack(typeId).localizationKey });
+				const slotUsageText = slotUsage === void 0 ? '' : ` (${slotUsage})`;
+				output.rawtext.push({ text: `${slotUsageText}: ${amount}\n` });
 			}
 		} else {
 			output.rawtext.push({ translate: 'rules.infoDisplay.peekInventory.empty' });

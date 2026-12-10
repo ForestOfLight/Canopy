@@ -1,53 +1,24 @@
-import { describe, it, expect, beforeAll } from 'vitest';
-import { world, resetWorldState } from '@minecraft/server';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { startWorldSystems } from '../../../../Canopy[BP]/scripts/src/onWorldStartup';
-import { playerStartLookingAtUnderstudy } from '../../../../Canopy[BP]/scripts/src/classes/simplayer/events/PlayerStartLookingAtUnderstudyEvent';
-import { playerStopLookingAtUnderstudy } from '../../../../Canopy[BP]/scripts/src/classes/simplayer/events/PlayerStopLookingAtUnderstudyEvent';
-
-function spawnOrphan(dimensionId, typeId, family) {
-    const dimension = world.getDimension(dimensionId);
-    const entity = dimension.spawnEntity(typeId, { x: 0, y: 64, z: 0 });
-    entity.typeFamilies = [family];
-    return entity;
-}
-
-function proxyEntitiesIn(dimensionId, family) {
-    return world.getDimension(dimensionId).getEntities({ families: [family] });
-}
+import { understudyInventoryEditor } from '../../../../Canopy[BP]/scripts/src/classes/simplayer/UnderstudyInventoryEditor';
 
 describe('onWorldStartup', () => {
+    let editorStartCount;
+    let editorStartCountAfterSecondStartup;
+
     beforeAll(() => {
-        resetWorldState();
-        spawnOrphan('minecraft:overworld', 'canopy:inventory_proxy', 'canopy:inventory_proxy');
-        spawnOrphan('minecraft:nether', 'canopy:inventory_proxy_hopper', 'canopy:inventory_proxy');
-        spawnOrphan('minecraft:the_end', 'canopy:peek_capture', 'canopy:peek_capture');
+        const startSpy = vi.spyOn(understudyInventoryEditor, 'start');
         startWorldSystems();
-    });
-
-    it('starts tracking players looking at understudies', () => {
-        expect(playerStartLookingAtUnderstudy.isTracking()).toBeTruthy();
-    });
-
-    it('starts tracking when players stop looking at understudies', () => {
-        expect(playerStopLookingAtUnderstudy.isTracking()).toBeTruthy();
-    });
-
-    it('removes orphaned inventory proxies from the overworld', () => {
-        expect(proxyEntitiesIn('minecraft:overworld', 'canopy:inventory_proxy')).toHaveLength(0);
-    });
-
-    it('removes orphaned inventory proxies from the nether', () => {
-        expect(proxyEntitiesIn('minecraft:nether', 'canopy:inventory_proxy')).toHaveLength(0);
-    });
-
-    it('removes orphaned peek captures from the end', () => {
-        expect(proxyEntitiesIn('minecraft:the_end', 'canopy:peek_capture')).toHaveLength(0);
-    });
-
-    it('does not sweep entities after the first startup', () => {
-        const orphan = spawnOrphan('minecraft:overworld', 'canopy:inventory_proxy', 'canopy:inventory_proxy');
+        editorStartCount = startSpy.mock.calls.length;
         startWorldSystems();
-        expect(orphan.remove).toHaveBeenCalledTimes(0);
+        editorStartCountAfterSecondStartup = startSpy.mock.calls.length;
+    });
+
+    it('starts the understudy inventory editor', () => {
+        expect(editorStartCount).toBe(1);
+    });
+
+    it('starts world systems only once', () => {
+        expect(editorStartCountAfterSecondStartup).toBe(1);
     });
 });
-

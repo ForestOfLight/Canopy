@@ -9,8 +9,8 @@ export class MergeMode extends QuickFillMode {
         return quickFillModes.MERGE.name;
     }
 
-    onFillInteraction(container, heldItemStack, blockLocalizationKey) {
-        const transferredAmount = this.#mergeInto(this.playerContainer, container);
+    onFillInteraction(container, heldItemStack, blockLocalizationKey, containerTypeId) {
+        const transferredAmount = this.#mergeInto(this.playerContainer, container, containerTypeId);
         this.sendFeedback(this.getFillInteractionFeedback(container, transferredAmount, blockLocalizationKey));
     }
 
@@ -19,7 +19,7 @@ export class MergeMode extends QuickFillMode {
         this.sendFeedback(this.getTakeInteractionFeedback(container, transferredAmount, blockLocalizationKey));
     }
 
-    #mergeInto(from, to) {
+    #mergeInto(from, to, toTypeId = void 0) {
         const templatesByTypeId = this.#getDistinctItemStacksByTypeId(to);
         const fullItemStacks = [];
         let totalTransferred = 0;
@@ -29,7 +29,7 @@ export class MergeMode extends QuickFillMode {
                 continue;
             if (this.#matchesAny(fullItemStacks, itemStack))
                 continue;
-            const remainderItemStack = VanillaTransferStrategy.put(to, i, itemStack);
+            const remainderItemStack = VanillaTransferStrategy.put(to, i, itemStack, toTypeId);
             const transferredAmount = itemStack.amount - (remainderItemStack?.amount ?? 0);
             if (transferredAmount > 0)
                 SlotTransferStrategy.consume(from, { index: i, stack: itemStack }, transferredAmount);

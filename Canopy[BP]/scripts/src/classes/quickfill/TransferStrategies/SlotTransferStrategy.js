@@ -1,5 +1,6 @@
 import { InventoryUtils } from "../../InventoryUtils";
 import { TransferStrategy } from "./TransferStrategy";
+import { ShulkerBoxNesting } from "../../ShulkerBoxNesting";
 
 export class SlotTransferStrategy extends TransferStrategy {
     static consume(container, found, amount) {
@@ -12,7 +13,9 @@ export class SlotTransferStrategy extends TransferStrategy {
         container.setItem(found.index, itemStack);
     }
 
-    static put(container, slotIndex, itemStack) {
+    static put(container, slotIndex, itemStack, containerTypeId = void 0) {
+        if (ShulkerBoxNesting.isBannedIn(containerTypeId, itemStack))
+            return itemStack;
         if (slotIndex >= container.size || container.isSlotEnabled?.(slotIndex) === false)
             return itemStack;
         const targetItemStack = container.getItem(slotIndex);

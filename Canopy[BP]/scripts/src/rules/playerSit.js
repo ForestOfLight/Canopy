@@ -1,15 +1,24 @@
-import { DimensionTypes, EntityComponentTypes, system, world } from "@minecraft/server";
+import { PassengerOfBlockEmoteType, system } from "@minecraft/server";
 import { BooleanRule, GlobalRule } from "../../lib/canopy/Canopy";
 import { playerStartSneakEvent } from "../events/PlayerStartSneakEvent";
+import { Vector } from "../../lib/Vector";
 
 const ruleID = 'playerSit';
 const SNEAK_COUNT = 3;
+const ROTATION_LIMIT = 180;
+const SEAT_HEIGHT = 1;
+const SEAT_TIMEOUT_TICKS = 20;
+const MAX_STAND_UP_DISTANCE = 5;
 
 class PlayerSit extends BooleanRule {
     sneakCount = SNEAK_COUNT;
     sneakSpeedMs = 4*50;
     playerSneaks = {};
+    sitters = {};
+    seatTimeoutTicks = SEAT_TIMEOUT_TICKS;
+    standUpRunner;
     onPlayerStartSneakBound;
+    onTickBound;
 
     constructor() {
         super(GlobalRule.morphOptions({
@@ -20,7 +29,7 @@ class PlayerSit extends BooleanRule {
             onDisableCallback: () => playerStartSneakEvent.unsubscribe(this.onPlayerStartSneakBound)
         }));
         this.onPlayerStartSneakBound = this.onPlayerStartSneak.bind(this);
-        this.startEntityCleanup();
+        this.onTickBound = this.onTick.bind(this);
     }
 
     onPlayerStartSneak(event) {
@@ -45,28 +54,43 @@ class PlayerSit extends BooleanRule {
     }
     
     sit(player) {
-        const heightAdjustment = -0.12;
-        const entityLocation = { x: player.location.x, y: player.location.y + heightAdjustment, z: player.location.z };
-        const rideableEntity = player.dimension.spawnEntity('canopy:rideable', entityLocation);
-        rideableEntity.setRotation(player.getRotation());
-        rideableEntity.getComponent(EntityComponentTypes.Rideable).addRider(player);
+        const { x, y, z } = player.location;
+        const blockPosition = { x: Math.floor(x), y: Math.floor(y) - 1, z: Math.floor(z) };
+        const offset = { x: x - blockPosition.x, y: y + SEAT_HEIGHT - blockPosition.y, z: z - blockPosition.z };
+        player.startPassengerOfBlock(blockPosition, offset, player.getRotation().y, ROTATION_LIMIT, PassengerOfBlockEmoteType.Riding);
+        this.trackSitter(player, { x, y, z });
     }
 
-    startEntityCleanup() {
-        system.runInterval(this.cleanupEntities.bind(this), 10);
+    trackSitter(player, location) {
+        this.sitters[player.id] = { player, location, dimension: player.dimension, hasSat: false, ticksWaiting: 0 };
+        if (!this.standUpRunner)
+            this.standUpRunner = system.runInterval(this.onTickBound);
     }
 
-    cleanupEntities() {
-        DimensionTypes.getAll().forEach((dimensionType) => {
-            this.removeEntitiesWithNoRider(world.getDimension(dimensionType.typeId).getEntities({ type: 'canopy:rideable' }));
-        });
+    onTick() {
+        for (const [playerId, sitter] of Object.entries(this.sitters)) {
+            const { player } = sitter;
+            if (!player.isValid) {
+                delete this.sitters[playerId];
+            } else if (player.isPassengerOfBlock) {
+                sitter.hasSat = true;
+            } else if (sitter.hasSat) {
+                delete this.sitters[playerId];
+                this.standUp(sitter);
+            } else if (++sitter.ticksWaiting > this.seatTimeoutTicks) {
+                delete this.sitters[playerId];
+            }
+        }
+        if (Object.keys(this.sitters).length === 0 && this.standUpRunner) {
+            system.clearRun(this.standUpRunner);
+            this.standUpRunner = void 0;
+        }
     }
 
-    removeEntitiesWithNoRider(entities) {
-        entities.forEach(entity => {
-            if (entity.getComponent(EntityComponentTypes.Rideable).getRiders().length === 0)
-                entity.remove();
-        });
+    standUp({ player, location, dimension }) {
+        if (player.dimension.id !== dimension.id || Vector.distance(player.location, location) > MAX_STAND_UP_DISTANCE)
+            return;
+        player.teleport(location, { dimension });
     }
 }
 

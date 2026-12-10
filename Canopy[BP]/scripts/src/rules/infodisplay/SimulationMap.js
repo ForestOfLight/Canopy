@@ -1,6 +1,5 @@
-import { world } from '@minecraft/server';
 import { InfoDisplayTextElement } from './InfoDisplayTextElement.js';
-import { getConfig, getLoadedChunksMessage } from '../../commands/simmap.js';
+import { getConfig, resolveView, getLoadedChunksMessage } from '../../classes/simmap/SimulationMapView.js';
 
 class SimulationMap extends InfoDisplayTextElement {
     static getRuleIdentifier() {
@@ -10,19 +9,14 @@ class SimulationMap extends InfoDisplayTextElement {
     player;
 
     constructor(player, displayLine) {
-        const ruleData = { description: { translate: 'rules.infoDisplay.simulationMap' }, wikiDescription: 'Shows a map of loaded chunks around you or a configured location. Ticking chunks are green; non-ticking chunks are red. Configure with the `./simmap` command. **Warning:** This rule is performance-intensive.' };
+        const ruleData = { description: { translate: 'rules.infoDisplay.simulationMap' }, wikiDescription: 'Shows a map of loaded chunks around you or a configured location. Ticking chunks are green; non-ticking chunks are red. Configure it with the `/simmap` form. **Warning:** This rule is performance-intensive.' };
         super(ruleData, displayLine);
         this.player = player;
     }
 
     getFormattedDataOwnLine() {
-        const config = getConfig(this.player);
-        if (config.isLocked) {
-            const dimension = world.getDimension(config.dimension);
-            return getLoadedChunksMessage(dimension, config.location, config.distance);
-        }
-        return getLoadedChunksMessage(this.player.dimension, this.player.location, config.distance);
-        
+        const { dimension, location, distance } = resolveView(this.player, getConfig(this.player));
+        return getLoadedChunksMessage(dimension, location, distance);
     }
 
     getFormattedDataSharedLine() {

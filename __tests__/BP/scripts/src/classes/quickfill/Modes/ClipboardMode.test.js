@@ -239,6 +239,32 @@ describe('ClipboardMode', () => {
             expect(contents(container)).toEqual([void 0, void 0]);
             expect(countOf(inventory, 'stone')).toBe(30);
         });
+
+        test.each([GameMode.Survival, GameMode.Creative])('in %s, skips copied shulker boxes when filling a shulker box but fills the rest', (gameMode) => {
+            const { player, inventory } = playerWith(gameMode, { 0: stack('red_shulker_box'), 1: stack('stone', 5) });
+            const mode = new ClipboardMode(player);
+            mode.clipboard.copy(containerOf(2, { 0: stack('red_shulker_box'), 1: stack('stone', 5) }));
+            const container = containerOf(2);
+
+            mode.onFillInteraction(container, stack('dirt'), void 0, 'minecraft:red_shulker_box');
+
+            expect(countOf(container, 'red_shulker_box')).toBe(0);
+            expect(countOf(container, 'stone')).toBe(5);
+            expect(countOf(inventory, 'red_shulker_box')).toBe(1);
+        });
+
+        test.each([GameMode.Survival, GameMode.Creative])('in %s, does not fill a shulker box with a held shulker box standing in for a wildcard', (gameMode) => {
+            const { player, inventory } = playerWith(gameMode, { 0: stack('red_shulker_box') });
+            const mode = new ClipboardMode(player);
+            mode.clipboard.copy(containerOf(2, { 0: stack('stone'), 1: stack('stone') }));
+            mode.clipboard.setWildcardTypeId('minecraft:stone');
+            const container = containerOf(2);
+
+            mode.onFillInteraction(container, stack('red_shulker_box'), void 0, 'minecraft:red_shulker_box');
+
+            expect(container.emptySlotsCount).toBe(2);
+            expect(countOf(inventory, 'red_shulker_box')).toBe(1);
+        });
     });
 
     describe('onTakeInteraction()', () => {

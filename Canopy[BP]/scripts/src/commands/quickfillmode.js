@@ -26,7 +26,7 @@ export class QuickFillModeCommand extends VanillaCommand {
                     params: []
                 },
                 clipboard: {
-                    description: "Sets the active mode to Clipboard. Clipboard mode allows you to copy a container's contents to your clipboard and move items that match your clipboard. Clipboards also support wildcards items (decided with the UI at copy time), which will be replaced by the item in your hand when you paste the clipboard.",
+                    description: "Sets the active mode to Clipboard. Clipboard mode allows you to copy a container's contents to your clipboard by hitting the container and move items that match your clipboard by interacting with a container. Clipboards also support wildcards items (decided with the UI at copy time), which will be replaced with the itemtype in your hand when you paste the clipboard.",
                     params: []
                 },
                 logicalBulk: {

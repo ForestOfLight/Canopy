@@ -1,7 +1,3 @@
-## vanilla
-entity.canopy:rideable.name=Canopy Rideable
-action.hint.exit.canopy:rideable=Sneak to stand
-
 ## generic
 generic.welcome.start=§7This server is running §l§aCanopy§r §av%s§7. Type ./help to get started.§r
 generic.welcome.extensions=§7Loaded extensions:
@@ -271,14 +267,10 @@ commands.lifetime.query.ticktime.unit= gt
 
 commands.loop=Run a vanilla command multiple times in a single tick.
 
-commands.peek=Peek into a target's inventory and optionally highlight items that match a query.
-commands.peek.armed=§7Peek armed. Interact while looking at a container to peek inside it.
-commands.peek.expired=§7Peek expired. Run the command again to peek.
+commands.peek=Opens a mirrored container you can edit.
+commands.peekdisplay=Sets the search term highlighted by the peekInventory InfoDisplay.
 commands.peek.fail.notcreative=§cPeeking into a container requires creative mode.
 commands.peek.fail.notarget=§cThere is no container to peek into. Peek cancelled.
-commands.peek.tip=§7Interact: §fTop Half§r\n§7Sneak + Interact: §fBottom Half
-commands.peek.view.top=Top Half
-commands.peek.view.bottom=Bottom Half
 commands.peek.query.cleared=§7Peek query cleared.
 commands.peek.query.set=§7Peek query set to '%s'.
 
@@ -349,16 +341,21 @@ commands.quickfillmode.updated=§7Quick Fill mode updated to §a%s§7.
 commands.retest=Resets spawn tracking, hopper counters, and hopper generators.
 commands.retest.success=§7Reset spawn counters, hopper counters, and hopper generators.
 
-commands.simmap=Displays a map of the loaded chunks near you or the specified location.
-commands.simmap.help.distance=Displays the map with a radius of chunks equal to the specified distance.
-commands.simmap.help.location=Display the map around the specified location.
-commands.simmap.help.display.set=Sets the distance or location for the simulation map in your InfoDisplay.
-commands.simmap.help.display.reset=Sets the location for the simulation map in your InfoDisplay to follow your current location.
+commands.simmap=Opens a form to set up a map of the loaded chunks near you or a chosen location.
 commands.simmap.header=§7Loaded chunks in %1§7 around §2%2§7
-commands.simmap.invalidDistance=§cDistance '%1' is invalid. Please use a value between 1 and %2.
-commands.simmap.config.distance=§7InfoDisplay Simulation Map distance updated to %s.
-commands.simmap.config.location=§7InfoDisplay Simulation Map location updated to %1 in %2§7.
-commands.simmap.config.reset=§7InfoDisplay Simulation Map location updated to follow your current location.
+commands.simmap.ui.title=Simulation Map
+commands.simmap.ui.distance=Radius (chunks)
+commands.simmap.ui.follow=Follow my location
+commands.simmap.ui.dimension=Dimension
+commands.simmap.ui.x=X
+commands.simmap.ui.z=Z
+commands.simmap.ui.usePosition=Use my current position
+commands.simmap.ui.send=Send to InfoDisplay
+commands.simmap.ui.print=Print to chat
+commands.simmap.ui.summary.follow=§7Centered on you, radius §a%1§7 (%2 chunks).
+commands.simmap.ui.summary.fixed=§7Centered on §2%1§7 in %2§7, radius §a%3§7 (%4 chunks).
+commands.simmap.ui.invalidCoordinates=§cX and Z must be numbers.
+commands.simmap.ui.sent=§7InfoDisplay Simulation Map updated.
 
 commands.sit=Makes your player sit down.
 commands.sit.busy=§cYou are busy and cannot sit down.
@@ -601,9 +598,6 @@ simplayer.alreadyonline=§cSimplayer '%s' is already online.
 simplayer.nameclaimed=§cThe name '%s' belongs to a simulated player that Canopy did not create.
 simplayer.leave.broadcast=§e%s left the game
 simplayer.swapheld.error=§cError while swapping items: %s
-simplayer.editor.tip=§7Interact: §fHotbar & Armor§r\n§7Sneak + Interact: §fInventory
-simplayer.editor.view.hotbarAndArmor=Hotbar & Armor
-simplayer.editor.view.inventory=Inventory
 simplayer.action.line=§a%1 §7(interval %2)
 simplayer.action.attack=Attack
 simplayer.action.interact=Interact

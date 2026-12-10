@@ -50,12 +50,6 @@ export class QuickFillPlayer {
         this.#configure(event, event.block);
     }
 
-    onAttackEntity(event) {
-        if (this.#BANNED_ENTITIES.includes(event.target.typeId))
-            return;
-        this.#configure(event, event.target);
-    }
-
     onStartBreakingBlock(event) {
         if (this.player.getGameMode() === GameMode.Creative)
             return;
@@ -87,7 +81,7 @@ export class QuickFillPlayer {
             } else if (this.#isSneaking()) {
                 this.#mode.onTakeInteraction(container, heldItemStack, target.localizationKey);
             } else {
-                this.#mode.onFillInteraction(container, heldItemStack, target.localizationKey);
+                this.#mode.onFillInteraction(container, heldItemStack, target.localizationKey, target.typeId);
             }
         });
     }

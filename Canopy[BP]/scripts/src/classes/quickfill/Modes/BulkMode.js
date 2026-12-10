@@ -20,13 +20,14 @@ export class BulkMode extends QuickFillMode {
         return quickFillModes.BULK.name;
     }
 
-    onFillInteraction(container, heldItemStack, blockLocalizationKey) {
+    onFillInteraction(container, heldItemStack, blockLocalizationKey, containerTypeId) {
         let transferOptions;
         if (this.player.getGameMode() === GameMode.Creative) {
             transferOptions = {
                 take: ConjureTransferStrategy,
                 put: VanillaTransferStrategy,
                 to: container,
+                toTypeId: containerTypeId,
                 wildcardItemStack: heldItemStack
             };
         } else {
@@ -35,6 +36,7 @@ export class BulkMode extends QuickFillMode {
                 put: SlotTransferStrategy,
                 from: this.playerContainer,
                 to: container,
+                toTypeId: containerTypeId,
                 wildcardItemStack: heldItemStack
             };
         }
