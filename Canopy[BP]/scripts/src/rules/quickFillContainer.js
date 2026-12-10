@@ -13,14 +13,12 @@ class QuickFillContainer extends AbilityRule {
             onEnableCallback: () => {
                 world.beforeEvents.playerInteractWithBlock.subscribe(this.onPlayerInteractWithBlockBound);
                 world.beforeEvents.playerInteractWithEntity.subscribe(this.onPlayerInteractWithEntityBound);
-                world.beforeEvents.playerItemAttackEntity.subscribe(this.onPlayerItemAttackEntityBound);
                 world.beforeEvents.playerBreakBlock.subscribe(this.onPlayerBreakBlockBound);
                 world.afterEvents.playerStartBreakingBlock.subscribe(this.onPlayerStartBreakingBlockBound);
             },
             onDisableCallback: () => {
                 world.beforeEvents.playerInteractWithBlock.unsubscribe(this.onPlayerInteractWithBlockBound);
                 world.beforeEvents.playerInteractWithEntity.unsubscribe(this.onPlayerInteractWithEntityBound);
-                world.beforeEvents.playerItemAttackEntity.unsubscribe(this.onPlayerItemAttackEntityBound);
                 world.beforeEvents.playerBreakBlock.unsubscribe(this.onPlayerBreakBlockBound);
                 world.afterEvents.playerStartBreakingBlock.unsubscribe(this.onPlayerStartBreakingBlockBound);
                 for (const quickFillPlayer of this.#quickFillPlayers.values())
@@ -34,7 +32,6 @@ class QuickFillContainer extends AbilityRule {
         });
         this.onPlayerInteractWithBlockBound = this.onPlayerInteractWithBlock.bind(this);
         this.onPlayerInteractWithEntityBound = this.onPlayerInteractWithEntity.bind(this);
-        this.onPlayerItemAttackEntityBound = this.onPlayerItemAttackEntity.bind(this);
         this.onPlayerBreakBlockBound = this.onPlayerBreakBlock.bind(this);
         this.onPlayerStartBreakingBlockBound = this.onPlayerStartBreakingBlock.bind(this);
     }
@@ -45,10 +42,6 @@ class QuickFillContainer extends AbilityRule {
 
     onPlayerInteractWithEntity(event) {
         this.getActiveQuickFillPlayer(event.player)?.onInteractWithEntity(event);
-    }
-
-    onPlayerItemAttackEntity(event) {
-        this.getActiveQuickFillPlayer(event.player)?.onAttackEntity(event);
     }
 
     onPlayerBreakBlock(event) {

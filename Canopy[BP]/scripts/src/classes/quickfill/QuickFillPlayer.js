@@ -50,12 +50,6 @@ export class QuickFillPlayer {
         this.#configure(event, event.block);
     }
 
-    onAttackEntity(event) {
-        if (this.#BANNED_ENTITIES.includes(event.target.typeId))
-            return;
-        this.#configure(event, event.target);
-    }
-
     onStartBreakingBlock(event) {
         if (this.player.getGameMode() === GameMode.Creative)
             return;
