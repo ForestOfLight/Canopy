@@ -49,7 +49,7 @@ export class CreativeNoTileDrops extends BooleanRule {
     }
     
     onEntitySpawn(entityEvent) {
-        if (entityEvent.entity.typeId !== 'minecraft:item', entityEvent.cause !== EntityInitializationCause.Spawned)
+        if (entityEvent.entity.typeId !== 'minecraft:item' || entityEvent.cause !== EntityInitializationCause.Spawned)
             return;
         const item = entityEvent.entity;
         const brokenBlockEvents = this.brokenBlockEventsThisTick.concat(this.brokenBlockEventsLastTick);
