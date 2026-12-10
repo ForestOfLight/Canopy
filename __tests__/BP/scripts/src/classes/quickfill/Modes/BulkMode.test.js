@@ -79,6 +79,25 @@ describe('BulkMode', () => {
             expect(countOf(container, 'oak_log')).toBe(10);
             expect(countOf(inventory, 'oak_log')).toBe(0);
         });
+
+        test.each([GameMode.Survival, GameMode.Creative])('in %s, does not fill a shulker box with a held (wildcard) shulker box', (gameMode) => {
+            const { player, inventory } = playerWith(gameMode, { 0: stack('red_shulker_box'), 1: stack('red_shulker_box') });
+            const container = containerOf(3);
+
+            new BulkMode(player).onFillInteraction(container, stack('red_shulker_box'), void 0, 'minecraft:red_shulker_box');
+
+            expect(container.emptySlotsCount).toBe(3);
+            expect(countOf(inventory, 'red_shulker_box')).toBe(2);
+        });
+
+        test('still fills a shulker box with other items', () => {
+            const { player } = playerWith(GameMode.Survival, { 0: stack('stone', 64) });
+            const container = containerOf(3);
+
+            new BulkMode(player).onFillInteraction(container, stack('stone'), void 0, 'minecraft:red_shulker_box');
+
+            expect(countOf(container, 'stone')).toBe(64);
+        });
     });
 
     describe('onTakeInteraction()', () => {
@@ -133,6 +152,16 @@ describe('BulkMode', () => {
 
             expect(contents(container)).toEqual([['dirt', 10]]);
             expect(countOf(inventory, 'dirt')).toBe(0);
+        });
+
+        test('takes shulker boxes out of a shulker box', () => {
+            const { player, inventory } = playerWith(GameMode.Survival);
+            const container = containerOf(2, { 0: stack('red_shulker_box') });
+
+            new BulkMode(player).onTakeInteraction(container, stack('red_shulker_box'));
+
+            expect(container.emptySlotsCount).toBe(2);
+            expect(countOf(inventory, 'red_shulker_box')).toBe(1);
         });
     });
 
