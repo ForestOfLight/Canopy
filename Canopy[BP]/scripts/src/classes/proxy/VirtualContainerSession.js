@@ -36,7 +36,9 @@ export class VirtualContainerSession {
     }
 
     isAlive() {
-        return this.#player?.isValid === true && this.#target?.isAlive() === true;
+        if (this.#player?.isValid !== true || this.#target?.isAlive() !== true)
+            return false;
+        return this.#resolveView()?.size === this.#container.size;
     }
 
     mirror() {
@@ -66,6 +68,7 @@ export class VirtualContainerSession {
         }
         if (this.#writeToTarget(view, slot, itemStack)) {
             this.#remember(slot, itemStack);
+            this.#alignScreenSlot(slot, itemStack);
             return;
         }
         this.#trySetTargetItem(view, slot, void 0);
@@ -75,6 +78,11 @@ export class VirtualContainerSession {
     }
 
     close() {
+        try {
+            this.#container.clearAll();
+        } catch (error) {
+            console.warn("[Canopy] Failed to clear virtual container:", error);
+        }
         try {
             this.#container.close(this.#player);
         } catch (error) {
@@ -113,6 +121,15 @@ export class VirtualContainerSession {
         } catch (error) {
             console.warn(`[Canopy] Failed to read back virtual container target slot ${slotIndex}:`, error);
             return false;
+        }
+    }
+
+    #alignScreenSlot(slotIndex, itemStack) {
+        try {
+            if (!ItemEquality.equal(this.#container.getItem(slotIndex), itemStack))
+                this.#container.setItem(slotIndex, itemStack);
+        } catch (error) {
+            console.warn(`[Canopy] Failed to align virtual container slot ${slotIndex}:`, error);
         }
     }
 

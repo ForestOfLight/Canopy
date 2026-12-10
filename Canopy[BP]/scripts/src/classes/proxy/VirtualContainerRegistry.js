@@ -80,11 +80,11 @@ export class VirtualContainerRegistry {
     }
 
     onItemChange(event) {
-        this.#findByContainer(event?.container)?.onItemChange(event);
+        this.#findForEvent(event)?.onItemChange(event);
     }
 
     onClose(event) {
-        const session = this.#findByContainer(event?.container);
+        const session = this.#findForEvent(event);
         if (session === void 0)
             return;
         session.dispose();
@@ -102,14 +102,23 @@ export class VirtualContainerRegistry {
         });
     }
 
-    #findByContainer(container) {
-        if (container === void 0)
-            return void 0;
-        for (const { session } of this.#entries.values()) {
-            if (session.container === container)
-                return session;
+    #findForEvent(event) {
+        const container = event?.container;
+        if (container !== void 0) {
+            for (const { session } of this.#entries.values()) {
+                if (session.container === container)
+                    return session;
+            }
         }
-        return void 0;
+        return this.get(VirtualContainerRegistry.#playerIdOf(event));
+    }
+
+    static #playerIdOf(event) {
+        try {
+            return event?.player?.id;
+        } catch {
+            return void 0;
+        }
     }
 
     #startTicking() {

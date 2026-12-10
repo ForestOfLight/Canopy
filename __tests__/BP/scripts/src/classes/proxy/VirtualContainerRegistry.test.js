@@ -85,8 +85,27 @@ describe('VirtualContainerRegistry', () => {
         const dirt = new ItemStack('minecraft:dirt', 1);
         registry.onItemChange({ container: lastCreated(), player, slot: 0, itemStack: dirt });
         expect(target.container.getItem(0)?.typeId).toBe('minecraft:dirt');
-        expect(() => registry.onItemChange({ container: new VirtualContainer(), player, slot: 1, itemStack: dirt })).not.toThrow();
+        const stranger = new Player();
+        stranger.id = 'player-9';
+        expect(() => registry.onItemChange({ container: new VirtualContainer(), player: stranger, slot: 1, itemStack: dirt })).not.toThrow();
         expect(target.container.getItem(1)).toBeUndefined();
+    });
+
+    it('routes events by player when the event carries a different container object', () => {
+        const target = makeTarget();
+        registry.open(player, target, 'peek');
+        const otherWrapper = new VirtualContainer();
+        registry.onItemChange({ container: otherWrapper, player, slot: 0, itemStack: new ItemStack('minecraft:dirt', 1) });
+        expect(target.container.getItem(0)?.typeId).toBe('minecraft:dirt');
+        registry.onClose({ container: otherWrapper, player, reason: VirtualContainerCloseReason.PlayerClosed, items: [] });
+        expect(registry.sessionCount).toBe(0);
+    });
+
+    it('routes a close event whose player is no longer readable by container', () => {
+        registry.open(player, makeTarget(), 'peek');
+        const leftPlayer = { get id() { throw new Error('invalid'); } };
+        registry.onClose({ container: lastCreated(), player: leftPlayer, reason: VirtualContainerCloseReason.PlayerLeft, items: [] });
+        expect(registry.sessionCount).toBe(0);
     });
 
     it('drops the session and stops ticking on close', () => {
@@ -99,7 +118,9 @@ describe('VirtualContainerRegistry', () => {
 
     it('ignores close events for unknown containers', () => {
         registry.open(player, makeTarget(), 'peek');
-        registry.onClose({ container: new VirtualContainer(), player, reason: VirtualContainerCloseReason.PlayerClosed, items: [] });
+        const stranger = new Player();
+        stranger.id = 'player-9';
+        registry.onClose({ container: new VirtualContainer(), player: stranger, reason: VirtualContainerCloseReason.PlayerClosed, items: [] });
         expect(registry.sessionCount).toBe(1);
     });
 

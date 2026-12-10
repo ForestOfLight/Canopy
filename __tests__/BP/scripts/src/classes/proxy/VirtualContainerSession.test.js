@@ -191,6 +191,32 @@ describe('VirtualContainerSession', () => {
         expect(() => session.close()).not.toThrow();
     });
 
+    it('keeps the screen in line with the target after a racing target change', () => {
+        targetContainer.setItem(0, new ItemStack('minecraft:dirt', 64));
+        session.mirror();
+        screen.setItem(0, void 0);
+        targetContainer.setItem(0, new ItemStack('minecraft:dirt', 63));
+        session.mirror();
+        session.onItemChange({ slot: 0, beforeItemStack: new ItemStack('minecraft:dirt', 64), itemStack: void 0 });
+        session.mirror();
+        expect(targetContainer.getItem(0)).toBeUndefined();
+        expect(screen.getItem(0)).toBeUndefined();
+    });
+
+    it('is not alive once the target size no longer matches the screen', () => {
+        session.mirror();
+        targetContainer = new Container({ size: 54 });
+        expect(session.isAlive()).toBe(false);
+    });
+
+    it('close clears the screen so a dead target cannot be looted', () => {
+        targetContainer.setItem(0, new ItemStack('minecraft:dirt', 5));
+        session.mirror();
+        session.close();
+        expect(screen.getItem(0)).toBeUndefined();
+        expect(targetContainer.getItem(0)?.amount).toBe(5);
+    });
+
     it('dispose marks the session disposed', () => {
         session.dispose();
         expect(session.isDisposed).toBe(true);
