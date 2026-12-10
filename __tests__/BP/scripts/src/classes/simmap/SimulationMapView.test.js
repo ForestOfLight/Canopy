@@ -47,7 +47,7 @@ describe('SimulationMapView', () => {
         dimension.isChunkLoaded = ({ x }) => x < 0;
         const message = getChunkMapMessage(dimension, { x: -1, z: 17 }, 1);
         expect(message.rawtext[0]).toEqual({ translate: 'commands.simmap.header', with: [expect.any(String), '[-1, 1]'] });
-        expect(message.rawtext[1]).toEqual({ text: ' §7(r1): §a6\n' });
+        expect(message.rawtext[1]).toEqual({ text: ' §7(r1): §a6\n\n' });
         expect(message.rawtext[2].text.split('\n')).toHaveLength(3);
     });
 });
