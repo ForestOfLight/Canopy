@@ -11,9 +11,9 @@ new VanillaCommand({
     contingentRules: ['playerSit']
 });
 
-function sitCommand(origin, args) {
+function sitCommand(origin) {
     const player = origin.getSource();
-    if (player?.getComponent(EntityComponentTypes.Riding)?.entityRidingOn)
+    if (player.isPassengerOfBlock || player.getComponent(EntityComponentTypes.Riding)?.entityRidingOn)
         return { status: CustomCommandStatus.Failure, message: 'commands.sit.busy' };
-    system.run(() => playerSit.sit(player, args));
+    system.run(() => playerSit.sit(player));
 }

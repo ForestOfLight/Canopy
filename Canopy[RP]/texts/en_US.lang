@@ -1,7 +1,3 @@
-## vanilla
-entity.canopy:rideable.name=Canopy Rideable
-action.hint.exit.canopy:rideable=Sneak to stand
-
 ## generic
 generic.welcome.start=§7This server is running §l§aCanopy§r §av%s§7. Type ./help to get started.§r
 generic.welcome.extensions=§7Loaded extensions:

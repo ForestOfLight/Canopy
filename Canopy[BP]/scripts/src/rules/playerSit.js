@@ -1,9 +1,10 @@
-import { DimensionTypes, EntityComponentTypes, system, world } from "@minecraft/server";
+import { PassengerOfBlockEmoteType, system } from "@minecraft/server";
 import { BooleanRule, GlobalRule } from "../../lib/canopy/Canopy";
 import { playerStartSneakEvent } from "../events/PlayerStartSneakEvent";
 
 const ruleID = 'playerSit';
 const SNEAK_COUNT = 3;
+const ROTATION_LIMIT = 180;
 
 class PlayerSit extends BooleanRule {
     sneakCount = SNEAK_COUNT;
@@ -20,7 +21,6 @@ class PlayerSit extends BooleanRule {
             onDisableCallback: () => playerStartSneakEvent.unsubscribe(this.onPlayerStartSneakBound)
         }));
         this.onPlayerStartSneakBound = this.onPlayerStartSneak.bind(this);
-        this.startEntityCleanup();
     }
 
     onPlayerStartSneak(event) {
@@ -45,28 +45,10 @@ class PlayerSit extends BooleanRule {
     }
     
     sit(player) {
-        const heightAdjustment = -0.12;
-        const entityLocation = { x: player.location.x, y: player.location.y + heightAdjustment, z: player.location.z };
-        const rideableEntity = player.dimension.spawnEntity('canopy:rideable', entityLocation);
-        rideableEntity.setRotation(player.getRotation());
-        rideableEntity.getComponent(EntityComponentTypes.Rideable).addRider(player);
-    }
-
-    startEntityCleanup() {
-        system.runInterval(this.cleanupEntities.bind(this), 10);
-    }
-
-    cleanupEntities() {
-        DimensionTypes.getAll().forEach((dimensionType) => {
-            this.removeEntitiesWithNoRider(world.getDimension(dimensionType.typeId).getEntities({ type: 'canopy:rideable' }));
-        });
-    }
-
-    removeEntitiesWithNoRider(entities) {
-        entities.forEach(entity => {
-            if (entity.getComponent(EntityComponentTypes.Rideable).getRiders().length === 0)
-                entity.remove();
-        });
+        const { x, y, z } = player.location;
+        const blockPosition = { x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) };
+        const offset = { x: x - blockPosition.x, y: y - blockPosition.y, z: z - blockPosition.z };
+        player.startPassengerOfBlock(blockPosition, offset, player.getRotation().y, ROTATION_LIMIT, PassengerOfBlockEmoteType.Riding);
     }
 }
 

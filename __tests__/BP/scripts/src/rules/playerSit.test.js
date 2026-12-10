@@ -2,16 +2,6 @@ import { playerSit } from "../../../../../Canopy[BP]/scripts/src/rules/playerSit
 import { expect, test, describe, vi, beforeAll, afterAll, afterEach } from "vitest";
 import { playerStartSneakEvent } from "../../../../../Canopy[BP]/scripts/src/events/PlayerStartSneakEvent";
 
-const rideableEntity = {
-    type: 'canopy:rideable',
-    getComponent: vi.fn(() => ({
-        getRiders: vi.fn(() => []),
-        addRider: vi.fn()
-    })),
-    remove: vi.fn(),
-    setRotation: vi.fn()
-};
-
 vi.mock('@minecraft/server', async (importOriginal) => {
     const original = await importOriginal();
     return {
@@ -31,15 +21,11 @@ vi.mock('@minecraft/server', async (importOriginal) => {
                 undefined,
                 { id: 'player1', inputInfo: { getButtonState: vi.fn(() => "Pressed") }, isOnGround: true, location: { x: 0, y: 0, z: 0 }, getRotation: vi.fn(() => ({ x: 0, y: 0 })) },
                 { id: 'player2', inputInfo: { getButtonState: vi.fn(() => "Released") }, isOnGround: true, location: { x: 1, y: 1, z: 1 }, getRotation: vi.fn(() => ({ x: 0, y: 0 })) }
-            ]),
-            getDimension: vi.fn(() => ({
-                getEntities: vi.fn(() => [rideableEntity])
-            }))
+            ])
         },
         InputButton: { Sneak: 'sneak' },
         ButtonState: { Pressed: 'Pressed', Released: 'Released' },
-        EntityComponentTypes: { ...original.EntityComponentTypes, Rideable: 'rideable' },
-        DimensionTypes: { getAll: vi.fn(() => [{ typeId: 'overworld' }]) }
+        PassengerOfBlockEmoteType: { Laying: 'Laying', Riding: 'Riding', Standing: 'Standing' }
     };
 });
 
@@ -81,12 +67,12 @@ describe('playerSit', () => {
 
     test('should make players sit who have sneaked with the correct timing', () => {
         const sitSpy = vi.spyOn(playerSit, 'sit');
-        const player1 = { 
-            id: 'player1', 
-            isOnGround: true, 
-            location: { x: 0, y: 0, z: 0 }, 
-            getRotation: () => ({ x: 0, y: 0 }), 
-            dimension: { spawnEntity: () => rideableEntity }
+        const player1 = {
+            id: 'player1',
+            isOnGround: true,
+            location: { x: 0, y: 0, z: 0 },
+            getRotation: () => ({ x: 0, y: 0 }),
+            startPassengerOfBlock: vi.fn()
         };
         for (let i = 0; i < playerSit.sneakCount; i++) {
             vi.advanceTimersByTime(playerSit.sneakSpeedMs - 1);
@@ -95,9 +81,25 @@ describe('playerSit', () => {
         expect(sitSpy).toHaveBeenCalledWith(player1);
     });
 
+    test('should seat the player on the block they are standing in, at their exact position and facing', () => {
+        const player = {
+            location: { x: 10.25, y: 64.5, z: -3.75 },
+            getRotation: () => ({ x: 15, y: 90 }),
+            startPassengerOfBlock: vi.fn()
+        };
+        playerSit.sit(player);
+        expect(player.startPassengerOfBlock).toHaveBeenCalledWith(
+            { x: 10, y: 64, z: -4 },
+            { x: 0.25, y: 0.5, z: 0.25 },
+            90,
+            180,
+            'Riding'
+        );
+    });
+
     test('should not make players sit who have not sneaked enough times', () => {
         const sitSpy = vi.spyOn(playerSit, 'sit');
-        const player1 = { 
+        const player1 = {
             id: 'player1',
             isOnGround: true
         };
@@ -110,8 +112,8 @@ describe('playerSit', () => {
 
     test('should not make players sit who have sneaked too slowly', () => {
         const sitSpy = vi.spyOn(playerSit, 'sit');
-        const player1 = { 
-            id: 'player1', 
+        const player1 = {
+            id: 'player1',
             isOnGround: true
         };
         for (let i = 0; i < playerSit.sneakCount; i++) {
@@ -123,8 +125,8 @@ describe('playerSit', () => {
 
     test('should reset sneak count if player does not sneak within the allowed time', () => {
         const sitSpy = vi.spyOn(playerSit, 'sit');
-        const player1 = { 
-            id: 'player1', 
+        const player1 = {
+            id: 'player1',
             isOnGround: true
         };
         for (let i = 0; i < playerSit.sneakCount - 1; i++) {
@@ -136,11 +138,5 @@ describe('playerSit', () => {
         vi.advanceTimersByTime(playerSit.sneakSpeedMs - 1);
         playerSit.onPlayerStartSneak({ player: player1 });
         expect(sitSpy).not.toHaveBeenCalled();
-    });
-
-    test('should remove ridable entities without a rider', () => {
-        const removeSpy = vi.spyOn(playerSit, 'removeEntitiesWithNoRider');
-        playerSit.cleanupEntities();
-        expect(removeSpy).toHaveBeenCalledWith([rideableEntity]);
     });
 });
