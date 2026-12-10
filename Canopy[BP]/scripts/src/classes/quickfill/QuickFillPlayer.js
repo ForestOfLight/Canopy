@@ -2,7 +2,6 @@ import { ButtonState, GameMode, InputButton, system } from "@minecraft/server";
 import { BulkMode } from "./Modes/BulkMode";
 import { getQuickFillModeConfigFromName } from "./Modes/QuickFillModes";
 import { InventoryUtils } from "../InventoryUtils";
-import { ShulkerBoxNesting } from "../ShulkerBoxNesting";
 
 export class QuickFillPlayer {
     static MODE_DP_IDENTIFIER = 'quickFillModeName';
@@ -82,7 +81,7 @@ export class QuickFillPlayer {
             } else if (this.#isSneaking()) {
                 this.#mode.onTakeInteraction(container, heldItemStack, target.localizationKey);
             } else {
-                this.#mode.onFillInteraction(container, heldItemStack, target.localizationKey);
+                this.#mode.onFillInteraction(container, heldItemStack, target.localizationKey, target.typeId);
             }
         });
     }
@@ -100,10 +99,7 @@ export class QuickFillPlayer {
     }
 
     #getContainer(target) {
-        const container = InventoryUtils.getContainer(target);
-        if (container && ShulkerBoxNesting.isShulkerBox(target.typeId))
-            ShulkerBoxNesting.markShulkerBoxContainer(container);
-        return container;
+        return InventoryUtils.getContainer(target);
     }
 
     #isSneaking() {

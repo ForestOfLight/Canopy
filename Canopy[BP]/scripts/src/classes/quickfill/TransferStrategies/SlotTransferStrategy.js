@@ -13,8 +13,8 @@ export class SlotTransferStrategy extends TransferStrategy {
         container.setItem(found.index, itemStack);
     }
 
-    static put(container, slotIndex, itemStack) {
-        if (ShulkerBoxNesting.isBanned(container, itemStack))
+    static put(container, slotIndex, itemStack, containerTypeId = void 0) {
+        if (ShulkerBoxNesting.isBannedIn(containerTypeId, itemStack))
             return itemStack;
         if (slotIndex >= container.size || container.isSlotEnabled?.(slotIndex) === false)
             return itemStack;

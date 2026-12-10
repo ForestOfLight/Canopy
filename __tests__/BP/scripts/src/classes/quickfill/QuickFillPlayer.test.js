@@ -177,7 +177,7 @@ describe('QuickFillPlayer', () => {
             interact(quickFillPlayer, { itemStack: heldItemStack });
             flushScheduledRuns();
 
-            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'tile.chest.name');
+            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'tile.chest.name', 'minecraft:chest');
             expect(quickFillPlayer.mode.onTakeInteraction).not.toHaveBeenCalled();
         });
 
@@ -321,7 +321,7 @@ describe('QuickFillPlayer', () => {
             interact(quickFillPlayer, { itemStack: heldItemStack });
             flushScheduledRuns();
 
-            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'entity.chest_minecart.name');
+            expect(quickFillPlayer.mode.onFillInteraction).toHaveBeenCalledWith(container, heldItemStack, 'entity.chest_minecart.name', 'minecraft:chest_minecart');
             expect(quickFillPlayer.mode.onTakeInteraction).not.toHaveBeenCalled();
         });
 

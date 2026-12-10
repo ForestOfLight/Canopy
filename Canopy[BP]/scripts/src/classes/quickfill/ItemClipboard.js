@@ -25,14 +25,14 @@ export class ItemClipboard {
         }
     }
 
-    transfer({ take, put, from, to, wildcardItemStack = void 0 }) {
+    transfer({ take, put, from, to, toTypeId = void 0, wildcardItemStack = void 0 }) {
         const result = { completed: true, transferredAmount: 0 };
         const failures = { takes: [], puts: [] };
         for (let i = 0; i < this.#items.length; i++) {
             if (!this.#items[i])
                 continue;
             const itemStackToFind = this.#wildcardMask[i] && wildcardItemStack ? wildcardItemStack : this.#items[i];
-            const entryResult = this.#transferEntry({ take, put, from, to }, i, itemStackToFind, failures);
+            const entryResult = this.#transferEntry({ take, put, from, to, toTypeId }, i, itemStackToFind, failures);
             result.transferredAmount += entryResult.transferredAmount;
             if (!entryResult.completed)
                 result.completed = false;
@@ -40,7 +40,7 @@ export class ItemClipboard {
         return result;
     }
 
-    #transferEntry({ take, put, from, to }, slotIndex, itemStackToFind, failures) {
+    #transferEntry({ take, put, from, to, toTypeId }, slotIndex, itemStackToFind, failures) {
         const amount = this.#items[slotIndex].amount;
         let remainingAmount = amount;
         let totalTransferred = 0;
@@ -57,7 +57,7 @@ export class ItemClipboard {
                 return { completed: false, transferredAmount: totalTransferred };
             const offeredItemStack = found.stack.clone();
             offeredItemStack.amount = Math.min(remainingAmount, found.stack.amount);
-            const remainderItemStack = put.put(to, slotIndex, offeredItemStack);
+            const remainderItemStack = put.put(to, slotIndex, offeredItemStack, toTypeId);
             const transferredAmount = offeredItemStack.amount - (remainderItemStack?.amount ?? 0);
             if (transferredAmount > 0)
                 take.consume(from, found, transferredAmount);

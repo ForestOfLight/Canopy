@@ -15,11 +15,7 @@ import { PeekTarget } from "../../../../../Canopy[BP]/scripts/src/classes/peek/P
 import { VirtualContainerSession } from "../../../../../Canopy[BP]/scripts/src/classes/proxy/VirtualContainerSession";
 import { containerOf, contents, countOf, playerWith, stack } from "./quickfill/Modes/helpers";
 
-const shulkerBoxContainerOf = (size, items) => {
-    const container = containerOf(size, items);
-    ShulkerBoxNesting.markShulkerBoxContainer(container);
-    return container;
-};
+const SHULKER_BOX = 'minecraft:red_shulker_box';
 
 const SURVIVAL_AND_CREATIVE = [GameMode.Survival, GameMode.Creative];
 
@@ -31,23 +27,6 @@ describe('ShulkerBoxNesting', () => {
 
         test.each(['minecraft:chest', 'minecraft:barrel', 'minecraft:shulker_shell', 'minecraft:bundle', 'minecraft:shulker', void 0])('does not recognise %s', (typeId) => {
             expect(ShulkerBoxNesting.isShulkerBox(typeId)).toBe(false);
-        });
-    });
-
-    describe('isBanned()', () => {
-        test('bans shulker boxes from a shulker box container', () => {
-            expect(ShulkerBoxNesting.isBanned(shulkerBoxContainerOf(3), stack('red_shulker_box'))).toBe(true);
-        });
-
-        test('allows other items, including bundles, in a shulker box container', () => {
-            const container = shulkerBoxContainerOf(3);
-
-            expect(ShulkerBoxNesting.isBanned(container, stack('stone'))).toBe(false);
-            expect(ShulkerBoxNesting.isBanned(container, stack('bundle'))).toBe(false);
-        });
-
-        test('allows shulker boxes in other containers', () => {
-            expect(ShulkerBoxNesting.isBanned(containerOf(3), stack('red_shulker_box'))).toBe(false);
         });
     });
 
@@ -73,10 +52,10 @@ describe('ShulkerBoxNesting', () => {
             ['VanillaTransferStrategy', VanillaTransferStrategy],
             ['FirstEmptySlotTransferStrategy', FirstEmptySlotTransferStrategy]
         ])('%s refuses a shulker box into a shulker box container and returns all of it', (_, strategy) => {
-            const container = shulkerBoxContainerOf(3);
+            const container = containerOf(3);
             const itemStack = stack('red_shulker_box');
 
-            const remainder = strategy.put(container, 0, itemStack);
+            const remainder = strategy.put(container, 0, itemStack, SHULKER_BOX);
 
             expect(remainder).toBe(itemStack);
             expect(container.emptySlotsCount).toBe(3);
@@ -89,7 +68,7 @@ describe('ShulkerBoxNesting', () => {
         ])('%s still puts shulker boxes into other containers', (_, strategy) => {
             const container = containerOf(3);
 
-            expect(strategy.put(container, 0, stack('red_shulker_box'))).toBeUndefined();
+            expect(strategy.put(container, 0, stack('red_shulker_box'), 'minecraft:chest')).toBeUndefined();
             expect(countOf(container, 'red_shulker_box')).toBe(1);
         });
     });
@@ -101,9 +80,9 @@ describe('ShulkerBoxNesting', () => {
 
         test.each(SURVIVAL_AND_CREATIVE)('BulkMode does not fill with a held (wildcard) shulker box in %s', (gameMode) => {
             const { player, inventory } = playerWith(gameMode, { 0: stack('red_shulker_box'), 1: stack('red_shulker_box') });
-            const container = shulkerBoxContainerOf(3);
+            const container = containerOf(3);
 
-            new BulkMode(player).onFillInteraction(container, stack('red_shulker_box'));
+            new BulkMode(player).onFillInteraction(container, stack('red_shulker_box'), void 0, SHULKER_BOX);
 
             expect(container.emptySlotsCount).toBe(3);
             expect(countOf(inventory, 'red_shulker_box')).toBe(2);
@@ -111,18 +90,18 @@ describe('ShulkerBoxNesting', () => {
 
         test('BulkMode still fills a shulker box container with other items', () => {
             const { player } = playerWith(GameMode.Survival, { 0: stack('stone', 64) });
-            const container = shulkerBoxContainerOf(3);
+            const container = containerOf(3);
 
-            new BulkMode(player).onFillInteraction(container, stack('stone'));
+            new BulkMode(player).onFillInteraction(container, stack('stone'), void 0, SHULKER_BOX);
 
             expect(countOf(container, 'stone')).toBe(64);
         });
 
         test.each(SURVIVAL_AND_CREATIVE)('LogicalBulkMode does not fill an empty shulker box container with a held shulker box in %s', (gameMode) => {
             const { player, inventory } = playerWith(gameMode, { 0: stack('red_shulker_box') });
-            const container = shulkerBoxContainerOf(3);
+            const container = containerOf(3);
 
-            new LogicalBulkMode(player).onFillInteraction(container, stack('red_shulker_box'));
+            new LogicalBulkMode(player).onFillInteraction(container, stack('red_shulker_box'), void 0, SHULKER_BOX);
 
             expect(container.emptySlotsCount).toBe(3);
             expect(countOf(inventory, 'red_shulker_box')).toBe(1);
@@ -132,9 +111,9 @@ describe('ShulkerBoxNesting', () => {
             const { player, inventory } = playerWith(gameMode, { 0: stack('red_shulker_box'), 1: stack('stone', 5) });
             const mode = new ClipboardMode(player);
             mode.clipboard.copy(containerOf(2, { 0: stack('red_shulker_box'), 1: stack('stone', 5) }));
-            const container = shulkerBoxContainerOf(2);
+            const container = containerOf(2);
 
-            mode.onFillInteraction(container, stack('dirt'));
+            mode.onFillInteraction(container, stack('dirt'), void 0, SHULKER_BOX);
 
             expect(countOf(container, 'red_shulker_box')).toBe(0);
             expect(countOf(container, 'stone')).toBe(5);
@@ -146,9 +125,9 @@ describe('ShulkerBoxNesting', () => {
             const mode = new ClipboardMode(player);
             mode.clipboard.copy(containerOf(2, { 0: stack('stone'), 1: stack('stone') }));
             mode.clipboard.setWildcardTypeId('minecraft:stone');
-            const container = shulkerBoxContainerOf(2);
+            const container = containerOf(2);
 
-            mode.onFillInteraction(container, stack('red_shulker_box'));
+            mode.onFillInteraction(container, stack('red_shulker_box'), void 0, SHULKER_BOX);
 
             expect(container.emptySlotsCount).toBe(2);
             expect(countOf(inventory, 'red_shulker_box')).toBe(1);
@@ -156,9 +135,9 @@ describe('ShulkerBoxNesting', () => {
 
         test('MergeMode does not merge shulker boxes into a shulker box container', () => {
             const { player, inventory } = playerWith(GameMode.Survival, { 0: stack('red_shulker_box'), 1: stack('stone', 10) });
-            const container = shulkerBoxContainerOf(3, { 0: stack('red_shulker_box'), 1: stack('stone', 1) });
+            const container = containerOf(3, { 0: stack('red_shulker_box'), 1: stack('stone', 1) });
 
-            new MergeMode(player).onFillInteraction(container, stack('stone'));
+            new MergeMode(player).onFillInteraction(container, stack('stone'), void 0, SHULKER_BOX);
 
             expect(countOf(container, 'red_shulker_box')).toBe(1);
             expect(countOf(container, 'stone')).toBe(11);
@@ -167,7 +146,7 @@ describe('ShulkerBoxNesting', () => {
 
         test('taking shulker boxes out of a shulker box container into the player is still allowed', () => {
             const { player, inventory } = playerWith(GameMode.Survival);
-            const container = shulkerBoxContainerOf(2, { 0: stack('red_shulker_box') });
+            const container = containerOf(2, { 0: stack('red_shulker_box') });
 
             new BulkMode(player).onTakeInteraction(container, stack('red_shulker_box'));
 
