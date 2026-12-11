@@ -6,16 +6,16 @@ import { TimelineWelcomeForm } from "./TimelineWelcomeForm";
 import { forceShow } from "../../../../include/utils";
 import Understudies from "../Understudies";
 
-export const TIMELINE_FORM_MARKER = '§t§i§m§e§l§i§n§e§r';
-export const TIMELINE_ROW_MARKER = '§r§o§w§r';
-export const TIMELINE_CELL_MARKER = '§c§e§l§r';
-export const TIMELINE_PAGE_MARKER = '§p§a§g§r';
-export const TIMELINE_TRACK_PAGE_MARKER = '§t§p§g§r';
-export const TIMELINE_DISABLED_CELL_MARKER = '§d§i§s§r';
-export const TIMELINE_SETTINGS_MARKER = '§s§e§t§r';
-export const TIMELINE_HEADER_MARKER = '§h§e§d§r';
-
 export class TimelineForm {
+    static FORM_MARKER = '§t§i§m§e§l§i§n§e§r';
+    static ROW_MARKER = '§r§o§w§r';
+    static CELL_MARKER = '§c§e§l§r';
+    static PAGE_MARKER = '§p§a§g§r';
+    static TRACK_PAGE_MARKER = '§t§p§g§r';
+    static DISABLED_CELL_MARKER = '§d§i§s§r';
+    static SETTINGS_MARKER = '§s§e§t§r';
+    static HEADER_MARKER = '§h§e§d§r';
+
     static ROW_STRIDE = Timeline.PAGE_WIDTH + 1;
     static TRAILING_CONTROL_COUNT = 5;
     static ROWS_PER_PAGE = 13;
@@ -66,7 +66,7 @@ export class TimelineForm {
         const pageCount = TimelineForm.pageCount(timeline);
         this.#page = Math.min(this.#page, pageCount - 1);
         const form = new ModalFormData().title({ rawtext: [
-            { text: TIMELINE_FORM_MARKER },
+            { text: TimelineForm.FORM_MARKER },
             { translate: 'simplayer.timeline.title', with: [this.#understudy.name] }
         ] });
         const firstRow = this.#trackPage * TimelineForm.ROWS_PER_PAGE;
@@ -75,9 +75,9 @@ export class TimelineForm {
         for (const track of this.#rows)
             this.#addRow(form, track, timeline.loopLength);
         form.slider({ translate: 'simplayer.timeline.looplength' }, Timeline.MIN_LOOP_LENGTH, Timeline.MAX_LOOP_LENGTH, { valueStep: 1, defaultValue: timeline.loopLength });
-        this.#addPageSlider(form, TIMELINE_PAGE_MARKER, 'simplayer.timeline.page', this.#page, pageCount);
-        this.#addPageSlider(form, TIMELINE_TRACK_PAGE_MARKER, 'simplayer.timeline.trackpage', this.#trackPage, trackPageCount);
-        form.toggle({ rawtext: [{ text: TIMELINE_SETTINGS_MARKER }, { translate: 'simplayer.timeline.settings.open' }] }, { defaultValue: false });
+        this.#addPageSlider(form, TimelineForm.PAGE_MARKER, 'simplayer.timeline.page', this.#page, pageCount);
+        this.#addPageSlider(form, TimelineForm.TRACK_PAGE_MARKER, 'simplayer.timeline.trackpage', this.#trackPage, trackPageCount);
+        form.toggle({ rawtext: [{ text: TimelineForm.SETTINGS_MARKER }, { translate: 'simplayer.timeline.settings.open' }] }, { defaultValue: false });
         form.label({ rawtext: this.#pageLabel(pageCount, trackPageCount) });
         form.submitButton({ translate: 'simplayer.timeline.save' });
         return form;
@@ -133,18 +133,18 @@ export class TimelineForm {
     }
 
     #pageLabel(pageCount, trackPageCount) {
-        const rawtext = [{ text: TIMELINE_PAGE_MARKER }, { translate: 'simplayer.timeline.page.current', with: [String(this.#page + 1), String(pageCount)] }];
+        const rawtext = [{ text: TimelineForm.PAGE_MARKER }, { translate: 'simplayer.timeline.page.current', with: [String(this.#page + 1), String(pageCount)] }];
         if (trackPageCount > 1)
             rawtext.push({ text: '   ' }, { translate: 'simplayer.timeline.trackpage.current', with: [String(this.#trackPage + 1), String(trackPageCount)] });
         return rawtext;
     }
 
     #addHeader(form, longestLoop) {
-        form.label(TIMELINE_HEADER_MARKER);
+        form.label(TimelineForm.HEADER_MARKER);
         for (let column = 0; column < Timeline.PAGE_WIDTH; column++) {
             const tick = this.#offsetAt(column) + 1;
             const numbered = tick % TimelineForm.HEADER_INTERVAL === 0 && tick <= longestLoop;
-            form.label(numbered ? `${TIMELINE_HEADER_MARKER}${tick}` : TIMELINE_HEADER_MARKER);
+            form.label(numbered ? `${TimelineForm.HEADER_MARKER}${tick}` : TimelineForm.HEADER_MARKER);
         }
     }
 
@@ -153,14 +153,14 @@ export class TimelineForm {
     }
 
     #addRow(form, track, loopLength) {
-        form.label({ rawtext: [{ text: TIMELINE_ROW_MARKER }, ...track.labelParts()] });
+        form.label({ rawtext: [{ text: TimelineForm.ROW_MARKER }, ...track.labelParts()] });
         const length = track.effectiveLength(loopLength);
         for (let column = 0; column < Timeline.PAGE_WIDTH; column++) {
             const offset = this.#offsetAt(column);
             if (offset < length)
-                form.toggle(`${TIMELINE_CELL_MARKER}${offset + 1}`, { defaultValue: track.isActive(offset) });
+                form.toggle(`${TimelineForm.CELL_MARKER}${offset + 1}`, { defaultValue: track.isActive(offset) });
             else
-                form.toggle(`${TIMELINE_CELL_MARKER}${TIMELINE_DISABLED_CELL_MARKER}`, { defaultValue: false });
+                form.toggle(`${TimelineForm.CELL_MARKER}${TimelineForm.DISABLED_CELL_MARKER}`, { defaultValue: false });
         }
     }
 

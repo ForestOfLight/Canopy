@@ -1,5 +1,5 @@
 import { Track } from "./Track";
-import { trackKey } from "./TrackTypes";
+import { TrackTypes } from "./TrackTypes";
 
 export class Timeline {
     static MIN_LOOP_LENGTH = 1;
@@ -44,16 +44,16 @@ export class Timeline {
     }
 
     getOrCreate(type, params) {
-        const existing = this.getTrack(trackKey(type, params));
+        const existing = this.getTrack(TrackTypes.key(type, params));
         if (existing)
             return existing;
-        const track = new Track({ type, params, key: trackKey(type, params) });
+        const track = new Track({ type, params, key: TrackTypes.key(type, params) });
         this.#tracks.push(track);
         return track;
     }
 
     setLooping(type, params, { length, ticks }) {
-        const key = trackKey(type, params);
+        const key = TrackTypes.key(type, params);
         const track = new Track({ type, params, key, length, ticks, originTick: void 0 });
         this.remove(key);
         this.#tracks.push(track);
@@ -61,14 +61,14 @@ export class Timeline {
     }
 
     addOneShot(type, params, { delay }) {
-        const key = `${trackKey(type, params)}#${this.#oneShotCount++}`;
+        const key = `${TrackTypes.key(type, params)}#${this.#oneShotCount++}`;
         const track = new Track({ type, params, key, length: delay + 1, loops: false, ticks: [delay], originTick: void 0 });
         this.#tracks.push(track);
         return track;
     }
 
     clearTrack(type, params) {
-        this.remove(trackKey(type, params));
+        this.remove(TrackTypes.key(type, params));
     }
 
     setTrackLength(key, length) {
@@ -102,7 +102,7 @@ export class Timeline {
 
     replace(loopLength, specs) {
         this.#loopLength = loopLength;
-        this.#tracks = specs.map(({ type, params, length, ticks }) => new Track({ type, params, key: trackKey(type, params), length, ticks }));
+        this.#tracks = specs.map(({ type, params, length, ticks }) => new Track({ type, params, key: TrackTypes.key(type, params), length, ticks }));
     }
 
     reset() {

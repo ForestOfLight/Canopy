@@ -1,4 +1,4 @@
-import { trackLabel } from "./TrackTypes";
+import { TrackTypes } from "./TrackTypes";
 
 export class Track {
     static SHARED = null;
@@ -17,7 +17,7 @@ export class Track {
         this.#type = type;
         this.#params = params;
         this.#key = key;
-        this.#baseLabel = trackLabel(type, params);
+        this.#baseLabel = TrackTypes.label(type, params);
         this.length = length;
         this.loops = loops;
         this.originTick = 'originTick' in options ? options.originTick : 0;

@@ -15,7 +15,7 @@ function range(start, end) {
 
 function reasonOf(body) {
     try {
-        PresetV1.decode(body);
+        new PresetV1().decode(body);
     } catch (error) {
         expect(error).toBeInstanceOf(InvalidPresetError);
         return error.reason;
@@ -37,22 +37,22 @@ describe('PresetV1', () => {
             paint(timeline, timeline.getOrCreate('attack'), [0, 10]);
             paint(timeline, timeline.getOrCreate('sneak'), range(0, 9));
             paint(timeline, timeline.getOrCreate('select', { slot: 2 }), [5]);
-            expect(PresetV1.encode(timeline)).toBe('20;attack:0,10;sneak:0-9;select/3:5');
+            expect(new PresetV1().encode(timeline)).toBe('20;attack:0,10;sneak:0-9;select/3:5');
         });
 
         it("writes a track's own length after @", () => {
             timeline.setLooping('move', { direction: 'forward' }, { length: 40, ticks: range(0, 19) });
-            expect(PresetV1.encode(timeline)).toContain('move/forward@40:0-19');
+            expect(new PresetV1().encode(timeline)).toContain('move/forward@40:0-19');
         });
 
         it('writes an empty tick list for a track with no ticks', () => {
             timeline.getOrCreate('jump');
-            expect(PresetV1.encode(timeline)).toBe('20;jump:');
+            expect(new PresetV1().encode(timeline)).toBe('20;jump:');
         });
 
         it('leaves out one-shot tracks', () => {
             timeline.addOneShot('jump', void 0, { delay: 5 });
-            expect(PresetV1.encode(timeline)).toBe('20');
+            expect(new PresetV1().encode(timeline)).toBe('20');
         });
 
         it('writes every look and moveto target kind', () => {
@@ -61,25 +61,25 @@ describe('PresetV1', () => {
             paint(timeline, timeline.getOrCreate('look', { target: { kind: 'location', location: { x: 1.5, y: 64, z: -3.25 } } }), [0]);
             paint(timeline, timeline.getOrCreate('moveto', { target: { kind: 'block', block } }), [0]);
             paint(timeline, timeline.getOrCreate('moveto', { target: { kind: 'entity', entity } }), [0]);
-            expect(PresetV1.encode(timeline)).toBe('20;look/north:0;look/rot/90,-12.346:0;look/pos/1.5,64,-3.25:0;moveto/block/overworld/10,64,-3:0;moveto/entity/-12884901887:0');
+            expect(new PresetV1().encode(timeline)).toBe('20;look/north:0;look/rot/90,-12.346:0;look/pos/1.5,64,-3.25:0;moveto/block/overworld/10,64,-3:0;moveto/entity/-12884901887:0');
         });
 
         it('writes a custom dimension with its namespace', () => {
             const skyBlock = { dimension: { id: 'canopy:sky' }, location: { x: 1, y: 2, z: 3 } };
             timeline.getOrCreate('moveto', { target: { kind: 'block', block: skyBlock } }).setActive(0, true, timeline.loopLength);
-            expect(PresetV1.encode(timeline)).toBe('20;moveto/block/canopy:sky/1,2,3:0');
+            expect(new PresetV1().encode(timeline)).toBe('20;moveto/block/canopy:sky/1,2,3:0');
         });
 
         it('encodes invalid blocks and entities from their stored ids', () => {
             timeline.getOrCreate('moveto', { target: { kind: 'block', block } });
             timeline.getOrCreate('look', { target: { kind: 'entity', entity } });
-            expect(() => PresetV1.encode(timeline)).not.toThrow();
+            expect(() => new PresetV1().encode(timeline)).not.toThrow();
         });
     });
 
     describe('decode', () => {
         it('decodes the spec example', () => {
-            const decoded = PresetV1.decode('20;attack:0,10;sneak:0-9;select/3:5;move/forward@40:0-19;look/rot/90,0:0;moveto/block/overworld/10,64,-3:0');
+            const decoded = new PresetV1().decode('20;attack:0,10;sneak:0-9;select/3:5;move/forward@40:0-19;look/rot/90,0:0;moveto/block/overworld/10,64,-3:0');
             expect(decoded.loopLength).toBe(20);
             expect(decoded.tracks).toEqual([
                 { source: 'attack:0,10', type: 'attack', params: void 0, length: null, ticks: [0, 10] },
@@ -92,7 +92,7 @@ describe('PresetV1', () => {
         });
 
         it('decodes entity, location and cardinal targets', () => {
-            const targets = PresetV1.decode('20;look/entity/-12884901887:0;look/pos/1.5,64,-3.25:0;look/up:0').tracks.map(track => track.params.target);
+            const targets = new PresetV1().decode('20;look/entity/-12884901887:0;look/pos/1.5,64,-3.25:0;look/up:0').tracks.map(track => track.params.target);
             expect(targets).toEqual([
                 { kind: 'entity', id: '-12884901887' },
                 { kind: 'location', location: { x: 1.5, y: 64, z: -3.25 } },
@@ -101,14 +101,14 @@ describe('PresetV1', () => {
         });
 
         it('decodes custom and fully written dimensions', () => {
-            const dimensions = PresetV1.decode('20;moveto/block/canopy:sky/1,2,3:0;moveto/block/minecraft:the_end/1,2,3:0').tracks.map(track => track.params.target.dimension);
+            const dimensions = new PresetV1().decode('20;moveto/block/canopy:sky/1,2,3:0;moveto/block/minecraft:the_end/1,2,3:0').tracks.map(track => track.params.target.dimension);
             expect(dimensions).toEqual(['canopy:sky', 'minecraft:the_end']);
         });
 
         it('round-trips a custom dimension block', () => {
             const skyBlock = { dimension: { id: 'my_pack.v2:deep-sky' }, location: { x: -5, y: 70, z: 12 } };
             timeline.getOrCreate('moveto', { target: { kind: 'block', block: skyBlock } }).setActive(4, true, timeline.loopLength);
-            expect(PresetV1.decode(PresetV1.encode(timeline)).tracks[0]).toEqual({
+            expect(new PresetV1().decode(new PresetV1().encode(timeline)).tracks[0]).toEqual({
                 source: 'moveto/block/my_pack.v2:deep-sky/-5,70,12:4', type: 'moveto',
                 params: { target: { kind: 'block', dimension: 'my_pack.v2:deep-sky', location: { x: -5, y: 70, z: 12 } } }, length: null, ticks: [4]
             });
@@ -120,7 +120,7 @@ describe('PresetV1', () => {
             timeline.setLooping('move', { direction: 'left' }, { length: 7, ticks: [0, 6] });
             paint(timeline, timeline.getOrCreate('look', { target: { kind: 'rotation', rotation: { x: -45.5, y: 180 } } }), [2]);
             timeline.getOrCreate('usehold');
-            const decoded = PresetV1.decode(PresetV1.encode(timeline));
+            const decoded = new PresetV1().decode(new PresetV1().encode(timeline));
             expect(decoded.loopLength).toBe(20);
             expect(decoded.tracks.map(({ type, params, length, ticks }) => ({ type, params, length, ticks }))).toEqual(
                 timeline.tracks.map(track => ({ type: track.type, params: track.params, length: track.length, ticks: track.activeOffsets() }))
@@ -128,11 +128,11 @@ describe('PresetV1', () => {
         });
 
         it('merges overlapping ranges and sorts ticks', () => {
-            expect(PresetV1.decode('20;attack:5,0-3,2').tracks[0].ticks).toEqual([0, 1, 2, 3, 5]);
+            expect(new PresetV1().decode('20;attack:5,0-3,2').tracks[0].ticks).toEqual([0, 1, 2, 3, 5]);
         });
 
         it('ignores empty segments', () => {
-            expect(PresetV1.decode('20;attack:0;;jump:1;').tracks.map(track => track.type)).toEqual(['attack', 'jump']);
+            expect(new PresetV1().decode('20;attack:0;;jump:1;').tracks.map(track => track.type)).toEqual(['attack', 'jump']);
         });
 
         it('rejects a bad loop length', () => {
@@ -154,12 +154,12 @@ describe('PresetV1', () => {
         });
 
         it('accepts own lengths past 800 like those from /playeraction interval', () => {
-            expect(PresetV1.decode('20;attack@1200:0').tracks[0]).toEqual({ source: 'attack@1200:0', type: 'attack', params: void 0, length: 1200, ticks: [0] });
+            expect(new PresetV1().decode('20;attack@1200:0').tracks[0]).toEqual({ source: 'attack@1200:0', type: 'attack', params: void 0, length: 1200, ticks: [0] });
         });
 
         it('rejects ticks at or past 800 on a longer track', () => {
             expect(reasonOf('20;attack@1200:800')).toEqual({ translate: 'simplayer.timeline.preset.error.tick', with: ['attack@1200:800'] });
-            expect(PresetV1.decode('20;attack@1200:799').tracks[0].ticks).toEqual([799]);
+            expect(new PresetV1().decode('20;attack@1200:799').tracks[0].ticks).toEqual([799]);
         });
 
         it('rejects a huge tick range without expanding it', () => {
@@ -169,7 +169,7 @@ describe('PresetV1', () => {
         it("rejects ticks past the track's loop", () => {
             expect(reasonOf('10;attack:15')).toEqual({ translate: 'simplayer.timeline.preset.error.tick', with: ['attack:15'] });
             expect(reasonOf('20;attack@5:5')).toEqual({ translate: 'simplayer.timeline.preset.error.tick', with: ['attack@5:5'] });
-            expect(PresetV1.decode('20;attack@5:4').tracks[0].ticks).toEqual([4]);
+            expect(new PresetV1().decode('20;attack@5:4').tracks[0].ticks).toEqual([4]);
         });
     });
 });

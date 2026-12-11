@@ -1,9 +1,7 @@
 import { CustomCommandParamType, CommandPermissionLevel, CustomCommandStatus, Entity, system } from "@minecraft/server";
 import { VanillaCommand, PlayerCommandOrigin, BlockCommandOrigin, EntityCommandOrigin, ServerCommandOrigin } from "../../../lib/canopy/Canopy";
 import Understudies from "../../classes/simplayer/Understudies";
-import { CARDINAL_ROTATIONS, getViewedBlockFaceLocation, getViewedEntity } from "../../classes/simplayer/targeting";
-
-export { CARDINAL_ROTATIONS };
+import { Targeting } from "../../classes/simplayer/Targeting";
 
 export const LOOK_OPTIONS = Object.freeze({
     UP: 'up', DOWN: 'down', NORTH: 'north', SOUTH: 'south',
@@ -84,7 +82,7 @@ export class PlayerLookCommand extends VanillaCommand {
         const source = origin.getSource();
         if (source instanceof Entity === false)
             return { status: CustomCommandStatus.Failure, message: 'commands.playerlook.block.entityonly' };
-        const location = getViewedBlockFaceLocation(source);
+        const location = Targeting.getViewedBlockFaceLocation(source);
         if (location === void 0)
             return { status: CustomCommandStatus.Failure, message: 'commands.playerlook.block.noblock' };
         this.#addLook(understudy, { kind: 'location', location });
@@ -95,7 +93,7 @@ export class PlayerLookCommand extends VanillaCommand {
         const source = origin.getSource();
         if (source instanceof Entity === false)
             return { status: CustomCommandStatus.Failure, message: 'commands.playerlook.entity.entityonly' };
-        const entity = getViewedEntity(source);
+        const entity = Targeting.getViewedEntity(source);
         if (entity === void 0)
             return { status: CustomCommandStatus.Failure, message: 'commands.playerlook.entity.noentity' };
         this.#addLook(understudy, { kind: 'entity', entity });

@@ -1,7 +1,7 @@
 import { CustomCommandParamType, CommandPermissionLevel, CustomCommandStatus, Entity, system } from "@minecraft/server";
 import { VanillaCommand, PlayerCommandOrigin, BlockCommandOrigin, EntityCommandOrigin, ServerCommandOrigin } from "../../../lib/canopy/Canopy";
 import Understudies from "../../classes/simplayer/Understudies";
-import { getViewedBlock, getViewedEntity } from "../../classes/simplayer/targeting";
+import { Targeting } from "../../classes/simplayer/Targeting";
 
 export const MOVE_OPTIONS = Object.freeze({
     FORWARD: 'forward', BACKWARD: 'backward', LEFT: 'left', RIGHT: 'right',
@@ -70,7 +70,7 @@ export class PlayerMoveCommand extends VanillaCommand {
         const source = origin.getSource();
         if (source instanceof Entity === false)
             return { status: CustomCommandStatus.Failure, message: 'commands.playermove.block.entityonly' };
-        const block = getViewedBlock(source);
+        const block = Targeting.getViewedBlock(source);
         if (block === void 0)
             return { status: CustomCommandStatus.Failure, message: 'commands.playermove.block.noblock' };
         this.#addMoveTo(understudy, { kind: 'block', block });
@@ -81,7 +81,7 @@ export class PlayerMoveCommand extends VanillaCommand {
         const source = origin.getSource();
         if (source instanceof Entity === false)
             return { status: CustomCommandStatus.Failure, message: 'commands.playermove.entity.entityonly' };
-        const entity = getViewedEntity(source);
+        const entity = Targeting.getViewedEntity(source);
         if (entity === void 0)
             return { status: CustomCommandStatus.Failure, message: 'commands.playermove.entity.noentity' };
         this.#addMoveTo(understudy, { kind: 'entity', entity });

@@ -2,7 +2,7 @@ import { CustomCommandParamType, CommandPermissionLevel, CustomCommandStatus, sy
 import { VanillaCommand, PlayerCommandOrigin } from "../../../lib/canopy/Canopy";
 import Understudies from "../../classes/simplayer/Understudies";
 import { TimelineForm } from "../../classes/simplayer/timeline/TimelineForm";
-import { applyPreset } from "../../classes/simplayer/timeline/preset/TimelinePreset";
+import { TimelinePresets } from "../../classes/simplayer/timeline/preset/TimelinePresets";
 import { InvalidPresetError } from "../../classes/errors/InvalidPresetError";
 
 export class PlayerTimelineCommand extends VanillaCommand {
@@ -53,7 +53,7 @@ export class PlayerTimelineCommand extends VanillaCommand {
 
     #applyPreset(origin, understudy, preset) {
         try {
-            const { dropped } = applyPreset(understudy.actions.timeline, preset);
+            const { dropped } = TimelinePresets.apply(understudy.actions.timeline, preset);
             for (const source of dropped)
                 origin.sendMessage({ translate: 'simplayer.timeline.preset.dropped', with: [source] });
         } catch (error) {

@@ -1,6 +1,6 @@
 import { system } from "@minecraft/server";
 import { CustomForm, ObservableNumber } from "@minecraft/server-ui";
-import { TRACK_TYPES, TRACK_TYPE_ORDER, trackTypeLabel } from "./TrackTypes";
+import { TrackTypes } from "./TrackTypes";
 import { Timeline } from "./Timeline";
 import { TimelineForm } from "./TimelineForm";
 import { AddTrackForm } from "./AddTrackForm";
@@ -22,10 +22,10 @@ export class TimelineWelcomeForm {
         const loopLength = new ObservableNumber(timeline.loopLength, { clientWritable: true });
         form.label({ translate: 'simplayer.timeline.welcome.description' });
         form.spacer();
-        form.dropdown({ translate: 'simplayer.timeline.welcome.track' }, trackChoice, TRACK_TYPE_ORDER.map((type, value) => ({ label: trackTypeLabel(type), value })));
+        form.dropdown({ translate: 'simplayer.timeline.welcome.track' }, trackChoice, TrackTypes.ORDER.map((type, value) => ({ label: TrackTypes.typeLabel(type), value })));
         form.slider({ translate: 'simplayer.timeline.looplength' }, loopLength, Timeline.MIN_LOOP_LENGTH, Timeline.MAX_LOOP_LENGTH, { step: 1 });
         form.spacer();
-        form.button({ translate: 'simplayer.timeline.welcome.start' }, () => this.#start(form, TRACK_TYPE_ORDER[trackChoice.getData()], loopLength.getData()));
+        form.button({ translate: 'simplayer.timeline.welcome.start' }, () => this.#start(form, TrackTypes.ORDER[trackChoice.getData()], loopLength.getData()));
         form.closeButton();
         form.show();
     }
@@ -38,7 +38,7 @@ export class TimelineWelcomeForm {
         }
         const timeline = this.#understudy.actions.timeline;
         timeline.setLoopLength(loopLength);
-        if (TRACK_TYPES[type].parameterised) {
+        if (TrackTypes.TYPES[type].parameterised) {
             system.run(() => new AddTrackForm(this.#player, this.#understudy, type, 0, 0).show());
             return;
         }

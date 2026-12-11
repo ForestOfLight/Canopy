@@ -11,6 +11,12 @@ import Understudies from "./Understudies";
 
 class Understudy {
     static OWNERSHIP_TAG = 'canopy:owned';
+    static RELATIVE_DIRECTIONS = Object.freeze({
+        forward: [0, 1],
+        backward: [0, -1],
+        left: [1, 0],
+        right: [-1, 0]
+    });
 
     name;
     #simulatedPlayer = null;
@@ -212,13 +218,7 @@ class Understudy {
     }
 
     moveRelative(direction) {
-        const relativeDirectionMap = {
-            forward: [0, 1],
-            backward: [0, -1],
-            left: [1, 0],
-            right: [-1, 0]
-        };
-        const relativeDirection = relativeDirectionMap[direction];
+        const relativeDirection = Understudy.RELATIVE_DIRECTIONS[direction];
         if (!relativeDirection)
             throw new Error(`[Canopy] Invalid relative movement direction: ${direction}`);
         this.simulatedPlayer.moveRelative(...relativeDirection);

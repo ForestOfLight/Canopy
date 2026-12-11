@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { scheduler } from '@forestoflight/minecraft-vitest-mocks';
-import { TimelineForm, TIMELINE_FORM_MARKER, TIMELINE_ROW_MARKER, TIMELINE_CELL_MARKER, TIMELINE_PAGE_MARKER, TIMELINE_TRACK_PAGE_MARKER, TIMELINE_DISABLED_CELL_MARKER, TIMELINE_SETTINGS_MARKER, TIMELINE_HEADER_MARKER } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelineForm';
+import { TimelineForm } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelineForm';
 import { TimelineSettingsForm } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelineSettingsForm';
 import { TimelineWelcomeForm } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelineWelcomeForm';
 import { Timeline } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/Timeline';
@@ -74,7 +74,7 @@ describe('TimelineForm', () => {
             const form = new TimelineForm(player, understudy).build();
             expect(form.elements).toHaveLength((BASE_ROWS + 1) * STRIDE + 5);
             expect(form.elements[rowIndex(0)].type).toBe('label');
-            expect(form.elements[rowIndex(0)].text.rawtext[0]).toEqual({ text: TIMELINE_ROW_MARKER });
+            expect(form.elements[rowIndex(0)].text.rawtext[0]).toEqual({ text: TimelineForm.ROW_MARKER });
             expect(form.elements.slice(rowIndex(0) + 1, rowIndex(1)).every(element => element.type === 'toggle')).toBe(true);
             expect(form.elements[BASE.loop].type).toBe('slider');
             expect(form.elements[BASE.settings].type).toBe('toggle');
@@ -85,16 +85,16 @@ describe('TimelineForm', () => {
             const header = new TimelineForm(player, understudy).build().elements.slice(0, STRIDE);
             expect(header.every(element => element.type === 'label')).toBe(true);
             expect(header.map(element => element.text)).toEqual([
-                TIMELINE_HEADER_MARKER,
-                ...Array.from({ length: 20 }, (_, column) => (column + 1) % 5 === 0 ? `${TIMELINE_HEADER_MARKER}${column + 1}` : TIMELINE_HEADER_MARKER)
+                TimelineForm.HEADER_MARKER,
+                ...Array.from({ length: 20 }, (_, column) => (column + 1) % 5 === 0 ? `${TimelineForm.HEADER_MARKER}${column + 1}` : TimelineForm.HEADER_MARKER)
             ]);
         });
 
         it('numbers the header for the tick page being shown', () => {
             timeline.setLoopLength(40);
             const header = new TimelineForm(player, understudy, 1).build().elements.slice(0, STRIDE);
-            expect(header[5].text).toBe(`${TIMELINE_HEADER_MARKER}25`);
-            expect(header[20].text).toBe(`${TIMELINE_HEADER_MARKER}40`);
+            expect(header[5].text).toBe(`${TimelineForm.HEADER_MARKER}25`);
+            expect(header[20].text).toBe(`${TimelineForm.HEADER_MARKER}40`);
         });
 
         it('shows at most 800 ticks of pages for a longer track', () => {
@@ -108,7 +108,7 @@ describe('TimelineForm', () => {
             timeline.setLooping('jump', void 0, { length: 2000, ticks: [0] });
             const form = new TimelineForm(player, understudy, 55).build();
             const header = form.elements.slice(0, STRIDE);
-            expect(header[20].text).toBe(`${TIMELINE_HEADER_MARKER}800`);
+            expect(header[20].text).toBe(`${TimelineForm.HEADER_MARKER}800`);
             expect(form.elements.at(-1).text.rawtext[1]).toEqual({ translate: 'simplayer.timeline.page.current', with: ['40', '40'] });
         });
 
@@ -123,16 +123,16 @@ describe('TimelineForm', () => {
         it('leaves the header blank past the end of the longest loop', () => {
             timeline.setLoopLength(30);
             const header = new TimelineForm(player, understudy, 1).build().elements.slice(0, STRIDE);
-            expect(header[10].text).toBe(`${TIMELINE_HEADER_MARKER}30`);
-            expect(header[15].text).toBe(TIMELINE_HEADER_MARKER);
-            expect(header[20].text).toBe(TIMELINE_HEADER_MARKER);
+            expect(header[10].text).toBe(`${TimelineForm.HEADER_MARKER}30`);
+            expect(header[15].text).toBe(TimelineForm.HEADER_MARKER);
+            expect(header[20].text).toBe(TimelineForm.HEADER_MARKER);
         });
 
         it('keeps the header numbers when the first track has a short loop', () => {
             timeline.setLooping('attack', void 0, { length: 3, ticks: [0] });
             timeline.tracks.forEach(track => track.type !== 'attack' && timeline.remove(track.key));
             const header = new TimelineForm(player, understudy).build().elements.slice(0, STRIDE);
-            expect(header[20].text).toBe(`${TIMELINE_HEADER_MARKER}20`);
+            expect(header[20].text).toBe(`${TimelineForm.HEADER_MARKER}20`);
         });
 
         it('labels each row with its track label', () => {
@@ -143,7 +143,7 @@ describe('TimelineForm', () => {
         });
 
         it('marks only the cells, row labels and page controls with distinct markers', () => {
-            const markers = [TIMELINE_ROW_MARKER, TIMELINE_CELL_MARKER, TIMELINE_PAGE_MARKER, TIMELINE_TRACK_PAGE_MARKER, TIMELINE_DISABLED_CELL_MARKER, TIMELINE_SETTINGS_MARKER, TIMELINE_HEADER_MARKER];
+            const markers = [TimelineForm.ROW_MARKER, TimelineForm.CELL_MARKER, TimelineForm.PAGE_MARKER, TimelineForm.TRACK_PAGE_MARKER, TimelineForm.DISABLED_CELL_MARKER, TimelineForm.SETTINGS_MARKER, TimelineForm.HEADER_MARKER];
             expect(new Set(markers).size).toBe(7);
             for (const marker of markers)
                 expect(markers.filter(other => other.includes(marker))).toEqual([marker]);
@@ -161,7 +161,7 @@ describe('TimelineForm', () => {
             addExtraTracks(timeline, 14);
             const slider = new TimelineForm(player, understudy, 0, 1).build().elements[BASE.trackPage];
             expect(slider.type).toBe('slider');
-            expect(slider.label).toEqual({ rawtext: [{ text: TIMELINE_TRACK_PAGE_MARKER }, { translate: 'simplayer.timeline.trackpage' }] });
+            expect(slider.label).toEqual({ rawtext: [{ text: TimelineForm.TRACK_PAGE_MARKER }, { translate: 'simplayer.timeline.trackpage' }] });
             expect(slider.minimumValue).toBe(1);
             expect(slider.maximumValue).toBe(3);
             expect(slider.options).toEqual({ valueStep: 1, defaultValue: 2 });
@@ -193,7 +193,7 @@ describe('TimelineForm', () => {
             timeline.setLoopLength(100);
             const slider = new TimelineForm(player, understudy, 2).build().elements[BASE.page];
             expect(slider.type).toBe('slider');
-            expect(slider.label).toEqual({ rawtext: [{ text: TIMELINE_PAGE_MARKER }, { translate: 'simplayer.timeline.page' }] });
+            expect(slider.label).toEqual({ rawtext: [{ text: TimelineForm.PAGE_MARKER }, { translate: 'simplayer.timeline.page' }] });
             expect(slider.minimumValue).toBe(1);
             expect(slider.maximumValue).toBe(5);
             expect(slider.options).toEqual({ valueStep: 1, defaultValue: 3 });
@@ -208,21 +208,21 @@ describe('TimelineForm', () => {
 
         it('offers an unticked settings toggle', () => {
             const toggle = new TimelineForm(player, understudy).build().elements[BASE.settings];
-            expect(toggle.label).toEqual({ rawtext: [{ text: TIMELINE_SETTINGS_MARKER }, { translate: 'simplayer.timeline.settings.open' }] });
+            expect(toggle.label).toEqual({ rawtext: [{ text: TimelineForm.SETTINGS_MARKER }, { translate: 'simplayer.timeline.settings.open' }] });
             expect(toggle.options).toEqual({ defaultValue: false });
         });
 
         it('labels the current page out of the page count', () => {
             timeline.setLoopLength(100);
             const form = new TimelineForm(player, understudy, 2).build();
-            expect(form.elements.at(-1).text).toEqual({ rawtext: [{ text: TIMELINE_PAGE_MARKER }, { translate: 'simplayer.timeline.page.current', with: ['3', '5'] }] });
+            expect(form.elements.at(-1).text).toEqual({ rawtext: [{ text: TimelineForm.PAGE_MARKER }, { translate: 'simplayer.timeline.page.current', with: ['3', '5'] }] });
         });
 
         it('adds the track page to the page label when there is more than one', () => {
             addExtraTracks(timeline, 1);
             const form = new TimelineForm(player, understudy, 0, 1).build();
             expect(form.elements.at(-1).text).toEqual({ rawtext: [
-                { text: TIMELINE_PAGE_MARKER },
+                { text: TimelineForm.PAGE_MARKER },
                 { translate: 'simplayer.timeline.page.current', with: ['1', '1'] },
                 { text: '   ' },
                 { translate: 'simplayer.timeline.trackpage.current', with: ['2', '2'] }
@@ -232,19 +232,19 @@ describe('TimelineForm', () => {
         it('labels cells with their one-indexed tick and disables cells past the loop', () => {
             timeline.setLoopLength(30);
             const form = new TimelineForm(player, understudy, 1).build();
-            expect(form.elements[cellIndex(ATTACK, 0)].label).toBe(`${TIMELINE_CELL_MARKER}21`);
-            expect(form.elements[cellIndex(ATTACK, 9)].label).toBe(`${TIMELINE_CELL_MARKER}30`);
-            expect(form.elements[cellIndex(ATTACK, 10)].label).toBe(`${TIMELINE_CELL_MARKER}${TIMELINE_DISABLED_CELL_MARKER}`);
+            expect(form.elements[cellIndex(ATTACK, 0)].label).toBe(`${TimelineForm.CELL_MARKER}21`);
+            expect(form.elements[cellIndex(ATTACK, 9)].label).toBe(`${TimelineForm.CELL_MARKER}30`);
+            expect(form.elements[cellIndex(ATTACK, 10)].label).toBe(`${TimelineForm.CELL_MARKER}${TimelineForm.DISABLED_CELL_MARKER}`);
         });
 
         it('disables cells past a fixed-length row', () => {
             timeline.setLooping('jump', void 0, { length: 7, ticks: [0] });
             const jumpRow = rowOf(timeline, 'jump');
             const form = new TimelineForm(player, understudy).build();
-            expect(form.elements[cellIndex(jumpRow, 6)].label).toBe(`${TIMELINE_CELL_MARKER}7`);
-            expect(form.elements[cellIndex(jumpRow, 7)].label).toBe(`${TIMELINE_CELL_MARKER}${TIMELINE_DISABLED_CELL_MARKER}`);
-            expect(form.elements[cellIndex(jumpRow, 19)].label).toBe(`${TIMELINE_CELL_MARKER}${TIMELINE_DISABLED_CELL_MARKER}`);
-            expect(form.elements[cellIndex(ATTACK, 7)].label).toBe(`${TIMELINE_CELL_MARKER}8`);
+            expect(form.elements[cellIndex(jumpRow, 6)].label).toBe(`${TimelineForm.CELL_MARKER}7`);
+            expect(form.elements[cellIndex(jumpRow, 7)].label).toBe(`${TimelineForm.CELL_MARKER}${TimelineForm.DISABLED_CELL_MARKER}`);
+            expect(form.elements[cellIndex(jumpRow, 19)].label).toBe(`${TimelineForm.CELL_MARKER}${TimelineForm.DISABLED_CELL_MARKER}`);
+            expect(form.elements[cellIndex(ATTACK, 7)].label).toBe(`${TimelineForm.CELL_MARKER}8`);
         });
 
         it('defaults cells to their active state', () => {
@@ -256,7 +256,7 @@ describe('TimelineForm', () => {
 
         it('starts the title with the timeline marker', () => {
             const form = new TimelineForm(player, understudy).build();
-            expect(form.titleText.rawtext).toEqual([{ text: TIMELINE_FORM_MARKER }, { translate: 'simplayer.timeline.title', with: ['Bot'] }]);
+            expect(form.titleText.rawtext).toEqual([{ text: TimelineForm.FORM_MARKER }, { translate: 'simplayer.timeline.title', with: ['Bot'] }]);
         });
     });
 
@@ -466,7 +466,7 @@ describe('TimelineForm', () => {
 
         it('opens on the last tick page when the requested one no longer exists', () => {
             const form = new TimelineForm(player, understudy, 4).build();
-            expect(form.elements[cellIndex(ATTACK, 0)].label).toBe(`${TIMELINE_CELL_MARKER}1`);
+            expect(form.elements[cellIndex(ATTACK, 0)].label).toBe(`${TimelineForm.CELL_MARKER}1`);
             expect(form.elements.at(-1).text.rawtext[1]).toEqual({ translate: 'simplayer.timeline.page.current', with: ['1', '1'] });
         });
     });

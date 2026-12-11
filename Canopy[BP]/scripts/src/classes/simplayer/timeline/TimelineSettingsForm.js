@@ -1,11 +1,11 @@
 import { system } from "@minecraft/server";
 import { CustomForm, ObservableBoolean, ObservableNumber, ObservableString, ObservableUIRawMessage } from "@minecraft/server-ui";
-import { TRACK_TYPES, TRACK_TYPE_ORDER, trackTypeLabel } from "./TrackTypes";
+import { TrackTypes } from "./TrackTypes";
 import { Track } from "./Track";
 import { Timeline } from "./Timeline";
 import { TimelineForm } from "./TimelineForm";
 import { AddTrackForm } from "./AddTrackForm";
-import { applyPreset, exportPreset } from "./preset/TimelinePreset";
+import { TimelinePresets } from "./preset/TimelinePresets";
 import { InvalidPresetError } from "../../errors/InvalidPresetError";
 import Understudies from "../Understudies";
 
@@ -47,13 +47,13 @@ export class TimelineSettingsForm {
         const choice = new ObservableNumber(0, { clientWritable: true });
         form.header({ translate: 'simplayer.timeline.settings.addtrack' });
         form.spacer();
-        form.dropdown({ translate: 'simplayer.timeline.settings.addtrack.type' }, choice, TRACK_TYPE_ORDER.map((type, value) => ({ label: trackTypeLabel(type), value })));
+        form.dropdown({ translate: 'simplayer.timeline.settings.addtrack.type' }, choice, TrackTypes.ORDER.map((type, value) => ({ label: TrackTypes.typeLabel(type), value })));
         form.spacer();
-        form.button({ translate: 'simplayer.timeline.settings.addtrack' }, () => this.#addTrack(form, TRACK_TYPE_ORDER[choice.getData()]));
+        form.button({ translate: 'simplayer.timeline.settings.addtrack' }, () => this.#addTrack(form, TrackTypes.ORDER[choice.getData()]));
     }
 
     #addTrack(form, type) {
-        if (TRACK_TYPES[type].parameterised) {
+        if (TrackTypes.TYPES[type].parameterised) {
             form.close();
             system.run(() => new AddTrackForm(this.#player, this.#understudy, type, this.#page, this.#trackPage).show());
             return;
@@ -172,7 +172,7 @@ export class TimelineSettingsForm {
     }
 
     #addPresetSection(form) {
-        const preset = new ObservableString(exportPreset(this.#timeline), { clientWritable: true });
+        const preset = new ObservableString(TimelinePresets.export(this.#timeline), { clientWritable: true });
         form.header({ translate: 'simplayer.timeline.settings.preset' });
         form.spacer();
         form.label({ translate: 'simplayer.timeline.settings.preset.description' });
@@ -188,7 +188,7 @@ export class TimelineSettingsForm {
             return;
         let dropped;
         try {
-            ({ dropped } = applyPreset(this.#timeline, preset));
+            ({ dropped } = TimelinePresets.apply(this.#timeline, preset));
         } catch (error) {
             if (!(error instanceof InvalidPresetError))
                 throw error;

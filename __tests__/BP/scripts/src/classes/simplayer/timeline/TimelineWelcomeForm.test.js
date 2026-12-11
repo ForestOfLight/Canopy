@@ -5,7 +5,7 @@ import { TimelineWelcomeForm } from '../../../../../../../Canopy[BP]/scripts/src
 import { TimelineForm } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelineForm';
 import { AddTrackForm } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/AddTrackForm';
 import { Timeline } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/Timeline';
-import { TRACK_TYPE_ORDER } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TrackTypes';
+import { TrackTypes } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TrackTypes';
 
 vi.mock('../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/Understudies', () => ({
     default: {
@@ -29,7 +29,7 @@ describe('TimelineWelcomeForm', () => {
     }
 
     function start(form, type, loopLength) {
-        form.getControl('dropdown').observable.setData(TRACK_TYPE_ORDER.indexOf(type));
+        form.getControl('dropdown').observable.setData(TrackTypes.ORDER.indexOf(type));
         if (loopLength !== void 0)
             form.getControl('slider').observable.setData(loopLength);
         form.controls.find(control => control.type === 'button' && control.label.translate === 'simplayer.timeline.welcome.start').onClick();
@@ -60,7 +60,7 @@ describe('TimelineWelcomeForm', () => {
             expect(dropdown.label).toEqual({ translate: 'simplayer.timeline.welcome.track' });
             expect(dropdown.observable).toBeInstanceOf(ObservableNumber);
             expect(dropdown.observable.options).toEqual({ clientWritable: true });
-            expect(dropdown.items).toHaveLength(TRACK_TYPE_ORDER.length);
+            expect(dropdown.items).toHaveLength(TrackTypes.ORDER.length);
             expect(dropdown.items[0]).toEqual({ label: { translate: 'simplayer.action.attack' }, value: 0 });
         });
 

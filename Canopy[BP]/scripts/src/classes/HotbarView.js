@@ -1,5 +1,5 @@
 export class HotbarView {
-    static #HOTBAR_SLOT_COUNT = 9;
+    static HOTBAR_SLOT_COUNT = 9;
 
     #inventory;
 
@@ -8,7 +8,7 @@ export class HotbarView {
     }
 
     get size() {
-        return Math.min(this.#inventory.size, HotbarView.#HOTBAR_SLOT_COUNT);
+        return Math.min(this.#inventory.size, HotbarView.HOTBAR_SLOT_COUNT);
     }
 
     getItem(slotIndex) {

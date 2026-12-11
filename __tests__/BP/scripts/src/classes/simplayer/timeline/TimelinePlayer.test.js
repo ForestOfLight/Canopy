@@ -1,12 +1,14 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { TimelinePlayer } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelinePlayer';
 import { Timeline } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/Timeline';
-import { performEvent, startHold, stopHold } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TrackHandlers';
+import { TrackHandlers } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TrackHandlers';
 
 vi.mock('../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TrackHandlers', () => ({
-    performEvent: vi.fn(),
-    startHold: vi.fn(),
-    stopHold: vi.fn()
+    TrackHandlers: {
+        performEvent: vi.fn(),
+        startHold: vi.fn(),
+        stopHold: vi.fn()
+    }
 }));
 
 const FOREVER = { length: 1, ticks: [0] };
@@ -17,7 +19,7 @@ describe('TimelinePlayer', () => {
     let player;
 
     function performedTypes() {
-        return performEvent.mock.calls.map(call => call[1]);
+        return TrackHandlers.performEvent.mock.calls.map(call => call[1]);
     }
 
     function track(type) {
@@ -44,7 +46,7 @@ describe('TimelinePlayer', () => {
         it('passes the understudy and params to the event', () => {
             timeline.getOrCreate('select', { slot: 4 }).setActive(0, true, 40);
             player.onTick(0);
-            expect(performEvent).toHaveBeenCalledWith(understudy, 'select', { slot: 4 });
+            expect(TrackHandlers.performEvent).toHaveBeenCalledWith(understudy, 'select', { slot: 4 });
         });
 
         it('starts a command looping track on the first tick it is played', () => {
@@ -83,8 +85,8 @@ describe('TimelinePlayer', () => {
             timeline.addOneShot('select', { slot: 1 }, { delay: 0 });
             timeline.addOneShot('select', { slot: 5 }, { delay: 0 });
             player.onTick(0);
-            expect(performEvent).toHaveBeenCalledTimes(1);
-            expect(performEvent).toHaveBeenCalledWith(understudy, 'select', { slot: 5 });
+            expect(TrackHandlers.performEvent).toHaveBeenCalledTimes(1);
+            expect(TrackHandlers.performEvent).toHaveBeenCalledWith(understudy, 'select', { slot: 5 });
         });
 
         it('performs different types in track order', () => {
@@ -97,9 +99,9 @@ describe('TimelinePlayer', () => {
         it('does nothing for an empty timeline', () => {
             for (let tick = 0; tick < 5; tick++)
                 player.onTick(tick);
-            expect(performEvent).not.toHaveBeenCalled();
-            expect(startHold).not.toHaveBeenCalled();
-            expect(stopHold).not.toHaveBeenCalled();
+            expect(TrackHandlers.performEvent).not.toHaveBeenCalled();
+            expect(TrackHandlers.startHold).not.toHaveBeenCalled();
+            expect(TrackHandlers.stopHold).not.toHaveBeenCalled();
         });
     });
 
@@ -108,15 +110,15 @@ describe('TimelinePlayer', () => {
             for (const tick of [10, 11, 12])
                 track('usehold').setActive(tick, true, 40);
             player.onTick(9);
-            expect(startHold).not.toHaveBeenCalled();
+            expect(TrackHandlers.startHold).not.toHaveBeenCalled();
             player.onTick(10);
             player.onTick(11);
             player.onTick(12);
-            expect(startHold).toHaveBeenCalledTimes(1);
-            expect(startHold).toHaveBeenCalledWith(understudy, 'usehold', void 0);
-            expect(stopHold).not.toHaveBeenCalled();
+            expect(TrackHandlers.startHold).toHaveBeenCalledTimes(1);
+            expect(TrackHandlers.startHold).toHaveBeenCalledWith(understudy, 'usehold', void 0);
+            expect(TrackHandlers.stopHold).not.toHaveBeenCalled();
             player.onTick(13);
-            expect(stopHold).toHaveBeenCalledWith(understudy, 'usehold');
+            expect(TrackHandlers.stopHold).toHaveBeenCalledWith(understudy, 'usehold');
             expect(player.isHolding).toBe(false);
         });
 
@@ -125,8 +127,8 @@ describe('TimelinePlayer', () => {
             track('usehold').setActive(0, true, 40);
             player.onTick(39);
             player.onTick(40);
-            expect(startHold).toHaveBeenCalledTimes(1);
-            expect(stopHold).not.toHaveBeenCalled();
+            expect(TrackHandlers.startHold).toHaveBeenCalledTimes(1);
+            expect(TrackHandlers.stopHold).not.toHaveBeenCalled();
         });
 
         it('reasserts sneak on every active tick', () => {
@@ -134,7 +136,7 @@ describe('TimelinePlayer', () => {
             player.onTick(0);
             player.onTick(1);
             player.onTick(2);
-            expect(startHold).toHaveBeenCalledTimes(3);
+            expect(TrackHandlers.startHold).toHaveBeenCalledTimes(3);
         });
 
         it('starts glide once while it stays held', () => {
@@ -142,7 +144,7 @@ describe('TimelinePlayer', () => {
             player.onTick(0);
             player.onTick(1);
             player.onTick(2);
-            expect(startHold).toHaveBeenCalledTimes(1);
+            expect(TrackHandlers.startHold).toHaveBeenCalledTimes(1);
         });
 
         it('restarts a hold when its track is replaced with the same key', () => {
@@ -151,18 +153,18 @@ describe('TimelinePlayer', () => {
             player.onTick(1);
             timeline.setLooping('glide', void 0, FOREVER);
             player.onTick(2);
-            expect(stopHold).toHaveBeenCalledWith(understudy, 'glide');
-            expect(startHold).toHaveBeenCalledTimes(2);
-            expect(stopHold.mock.invocationCallOrder[0]).toBeLessThan(startHold.mock.invocationCallOrder[1]);
+            expect(TrackHandlers.stopHold).toHaveBeenCalledWith(understudy, 'glide');
+            expect(TrackHandlers.startHold).toHaveBeenCalledTimes(2);
+            expect(TrackHandlers.stopHold.mock.invocationCallOrder[0]).toBeLessThan(TrackHandlers.startHold.mock.invocationCallOrder[1]);
         });
 
         it('lets the later move direction win', () => {
             timeline.setLooping('move', { direction: 'forward' }, FOREVER);
             timeline.setLooping('move', { direction: 'backward' }, FOREVER);
             player.onTick(0);
-            expect(startHold).toHaveBeenCalledTimes(1);
-            expect(startHold).toHaveBeenCalledWith(understudy, 'move', { direction: 'backward' });
-            expect(stopHold).not.toHaveBeenCalled();
+            expect(TrackHandlers.startHold).toHaveBeenCalledTimes(1);
+            expect(TrackHandlers.startHold).toHaveBeenCalledWith(understudy, 'move', { direction: 'backward' });
+            expect(TrackHandlers.stopHold).not.toHaveBeenCalled();
         });
 
         it('switches direction when an earlier direction is re-issued', () => {
@@ -171,8 +173,8 @@ describe('TimelinePlayer', () => {
             player.onTick(0);
             timeline.setLooping('move', { direction: 'forward' }, FOREVER);
             player.onTick(1);
-            expect(stopHold).toHaveBeenCalledWith(understudy, 'move');
-            expect(startHold).toHaveBeenLastCalledWith(understudy, 'move', { direction: 'forward' });
+            expect(TrackHandlers.stopHold).toHaveBeenCalledWith(understudy, 'move');
+            expect(TrackHandlers.startHold).toHaveBeenLastCalledWith(understudy, 'move', { direction: 'forward' });
         });
 
         it('releases a hold on the tick after its track is removed', () => {
@@ -180,7 +182,7 @@ describe('TimelinePlayer', () => {
             player.onTick(0);
             timeline.removeType('move');
             player.onTick(1);
-            expect(stopHold).toHaveBeenCalledWith(understudy, 'move');
+            expect(TrackHandlers.stopHold).toHaveBeenCalledWith(understudy, 'move');
             expect(player.isHolding).toBe(false);
         });
 
@@ -189,14 +191,14 @@ describe('TimelinePlayer', () => {
             timeline.setLooping('move', { direction: 'left' }, FOREVER);
             player.onTick(0);
             player.stop();
-            expect(stopHold).toHaveBeenCalledWith(understudy, 'sneak');
-            expect(stopHold).toHaveBeenCalledWith(understudy, 'move');
+            expect(TrackHandlers.stopHold).toHaveBeenCalledWith(understudy, 'sneak');
+            expect(TrackHandlers.stopHold).toHaveBeenCalledWith(understudy, 'move');
             expect(player.isHolding).toBe(false);
         });
 
         it('does not release when stopped without holding', () => {
             player.stop();
-            expect(stopHold).not.toHaveBeenCalled();
+            expect(TrackHandlers.stopHold).not.toHaveBeenCalled();
         });
     });
 });

@@ -1,9 +1,9 @@
-import { TRACK_KINDS, TRACK_TYPES } from "./TrackTypes";
-import { performEvent, startHold, stopHold } from "./TrackHandlers";
-
-const HOLD_TYPES = Object.freeze(Object.values(TRACK_TYPES).filter(info => info.kind === TRACK_KINDS.HOLD).map(info => info.type));
+import { TrackTypes } from "./TrackTypes";
+import { TrackHandlers } from "./TrackHandlers";
 
 export class TimelinePlayer {
+    static #HOLD_TYPES = Object.freeze(Object.values(TrackTypes.TYPES).filter(info => info.kind === TrackTypes.KINDS.HOLD).map(info => info.type));
+
     #understudy;
     #timeline;
     #held = new Map();
@@ -30,10 +30,10 @@ export class TimelinePlayer {
                 winners.set(track.type, track);
         }
         for (const track of tracks) {
-            if (TRACK_TYPES[track.type].kind === TRACK_KINDS.EVENT && winners.get(track.type) === track)
-                performEvent(this.#understudy, track.type, track.params);
+            if (TrackTypes.TYPES[track.type].kind === TrackTypes.KINDS.EVENT && winners.get(track.type) === track)
+                TrackHandlers.performEvent(this.#understudy, track.type, track.params);
         }
-        for (const type of HOLD_TYPES)
+        for (const type of TimelinePlayer.#HOLD_TYPES)
             this.#updateHold(type, winners.get(type));
         for (const track of tracks) {
             if (track.isFinished(currentTick + 1, loopLength))
@@ -43,7 +43,7 @@ export class TimelinePlayer {
 
     stop() {
         for (const type of this.#held.keys())
-            stopHold(this.#understudy, type);
+            TrackHandlers.stopHold(this.#understudy, type);
         this.#held.clear();
     }
 
@@ -51,18 +51,18 @@ export class TimelinePlayer {
         const held = this.#held.get(type);
         if (winner === void 0) {
             if (held !== void 0) {
-                stopHold(this.#understudy, type);
+                TrackHandlers.stopHold(this.#understudy, type);
                 this.#held.delete(type);
             }
             return;
         }
         if (held !== winner) {
             if (held !== void 0)
-                stopHold(this.#understudy, type);
-            startHold(this.#understudy, type, winner.params);
+                TrackHandlers.stopHold(this.#understudy, type);
+            TrackHandlers.startHold(this.#understudy, type, winner.params);
             this.#held.set(type, winner);
-        } else if (TRACK_TYPES[type].reassert) {
-            startHold(this.#understudy, type, winner.params);
+        } else if (TrackTypes.TYPES[type].reassert) {
+            TrackHandlers.startHold(this.#understudy, type, winner.params);
         }
     }
 }

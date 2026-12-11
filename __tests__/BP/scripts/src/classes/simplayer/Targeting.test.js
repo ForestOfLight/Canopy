@@ -1,8 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { Direction } from '@minecraft/server';
-import { VIEW_DISTANCE, CARDINAL_ROTATIONS, getViewedBlockHit, getViewedBlockFaceLocation, getViewedBlock, getViewedEntity } from '../../../../../../Canopy[BP]/scripts/src/classes/simplayer/targeting';
+import { Targeting } from '../../../../../../Canopy[BP]/scripts/src/classes/simplayer/Targeting';
 
-describe('targeting', () => {
+describe('Targeting', () => {
     let source;
     let block;
 
@@ -15,43 +15,43 @@ describe('targeting', () => {
     });
 
     it('views up to 1024 blocks away', () => {
-        expect(VIEW_DISTANCE).toBe(1024);
-        getViewedBlockHit(source);
-        getViewedEntity(source);
+        expect(Targeting.VIEW_DISTANCE).toBe(1024);
+        Targeting.getViewedBlockHit(source);
+        Targeting.getViewedEntity(source);
         expect(source.getBlockFromViewDirection).toHaveBeenCalledWith({ maxDistance: 1024 });
         expect(source.getEntitiesFromViewDirection).toHaveBeenCalledWith({ maxDistance: 1024 });
     });
 
     it('keeps the cardinal rotations', () => {
-        expect(CARDINAL_ROTATIONS).toEqual({
+        expect(Targeting.CARDINAL_ROTATIONS).toEqual({
             up: { x: -90, y: 0 }, down: { x: 90, y: 0 }, north: { x: 0, y: 180 },
             south: { x: 0, y: 0 }, east: { x: 0, y: -90 }, west: { x: 0, y: 90 }
         });
     });
 
     it('returns the viewed block', () => {
-        expect(getViewedBlock(source)).toBe(block);
+        expect(Targeting.getViewedBlock(source)).toBe(block);
     });
 
     it('returns the viewed block face location', () => {
-        const location = getViewedBlockFaceLocation(source);
+        const location = Targeting.getViewedBlockFaceLocation(source);
         expect({ x: location.x, y: location.y, z: location.z }).toEqual({ x: 1.5, y: 66, z: 2.5 });
     });
 
     it('returns undefined when no block is viewed', () => {
         source.getBlockFromViewDirection.mockReturnValue(void 0);
-        expect(getViewedBlockHit(source)).toBeUndefined();
-        expect(getViewedBlock(source)).toBeUndefined();
-        expect(getViewedBlockFaceLocation(source)).toBeUndefined();
+        expect(Targeting.getViewedBlockHit(source)).toBeUndefined();
+        expect(Targeting.getViewedBlock(source)).toBeUndefined();
+        expect(Targeting.getViewedBlockFaceLocation(source)).toBeUndefined();
     });
 
     it('returns undefined when no entity is viewed', () => {
-        expect(getViewedEntity(source)).toBeUndefined();
+        expect(Targeting.getViewedEntity(source)).toBeUndefined();
     });
 
     it('skips proxy inventory entities', () => {
         const cow = { typeId: 'minecraft:cow' };
         source.getEntitiesFromViewDirection.mockReturnValue([{ entity: { typeId: 'canopy:inventory_proxy' } }, { entity: cow }]);
-        expect(getViewedEntity(source)).toBe(cow);
+        expect(Targeting.getViewedEntity(source)).toBe(cow);
     });
 });

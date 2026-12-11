@@ -1,22 +1,21 @@
 import { system } from "@minecraft/server";
 import { CustomForm, ObservableBoolean, ObservableNumber, ObservableString, ObservableUIRawMessage } from "@minecraft/server-ui";
-import { MOVE_DIRECTIONS } from "./TrackTypes";
 import { TimelineForm } from "./TimelineForm";
 import { TimelineSettingsForm } from "./TimelineSettingsForm";
-import { CARDINAL_ROTATIONS, getViewedBlock, getViewedBlockFaceLocation, getViewedEntity } from "../targeting";
+import { Targeting } from "../Targeting";
+import Understudy from "../Understudy";
 import Understudies from "../Understudies";
+import { HotbarView } from "../../HotbarView";
 import { InvalidTrackTargetError } from "../../errors/InvalidTrackTargetError";
 
-const SLOT_COUNT = 9;
-const AXES = Object.freeze(['X', 'Y', 'Z']);
-const CARDINAL_DIRECTIONS = Object.freeze(Object.keys(CARDINAL_ROTATIONS));
-const TARGET_OPTIONS = Object.freeze({
-    look: Object.freeze([...CARDINAL_DIRECTIONS, 'rotation', 'coordinates', 'block', 'entity', 'me']),
-    moveto: Object.freeze(['coordinates', 'block', 'entity', 'me'])
-});
-const AXES_USED_BY_TARGET = Object.freeze({ rotation: 2, coordinates: 3 });
-
 export class AddTrackForm {
+    static #AXES = Object.freeze(['X', 'Y', 'Z']);
+    static #TARGET_OPTIONS = Object.freeze({
+        look: Object.freeze([...Targeting.CARDINAL_DIRECTIONS, 'rotation', 'coordinates', 'block', 'entity', 'me']),
+        moveto: Object.freeze(['coordinates', 'block', 'entity', 'me'])
+    });
+    static #AXES_USED_BY_TARGET = Object.freeze({ rotation: 2, coordinates: 3 });
+
     #player;
     #understudy;
     #type;
@@ -60,25 +59,25 @@ export class AddTrackForm {
     #dropdownItems() {
         switch (this.#type) {
             case 'select':
-                return Array.from({ length: SLOT_COUNT }, (_, slot) => ({ label: String(slot + 1), value: slot }));
+                return Array.from({ length: HotbarView.HOTBAR_SLOT_COUNT }, (_, slot) => ({ label: String(slot + 1), value: slot }));
             case 'move':
-                return MOVE_DIRECTIONS.map((direction, value) => ({ label: { translate: `simplayer.timeline.track.move.${direction}` }, value }));
+                return this.#moveDirections().map((direction, value) => ({ label: { translate: `simplayer.timeline.track.move.${direction}` }, value }));
             default:
-                return TARGET_OPTIONS[this.#type].map((target, value) => ({ label: { translate: `simplayer.timeline.target.${target}` }, value }));
+                return AddTrackForm.#TARGET_OPTIONS[this.#type].map((target, value) => ({ label: { translate: `simplayer.timeline.target.${target}` }, value }));
         }
     }
 
     #addAxisFields(form, choice) {
-        if (TARGET_OPTIONS[this.#type] === void 0)
+        if (AddTrackForm.#TARGET_OPTIONS[this.#type] === void 0)
             return [];
-        const axes = AXES.map(() => ({ text: new ObservableString('', { clientWritable: true }), visible: new ObservableBoolean(false) }));
+        const axes = AddTrackForm.#AXES.map(() => ({ text: new ObservableString('', { clientWritable: true }), visible: new ObservableBoolean(false) }));
         const showAxesFor = (index) => {
-            const used = AXES_USED_BY_TARGET[TARGET_OPTIONS[this.#type][index]] ?? 0;
+            const used = AddTrackForm.#AXES_USED_BY_TARGET[AddTrackForm.#TARGET_OPTIONS[this.#type][index]] ?? 0;
             axes.forEach((axis, axisIndex) => axis.visible.setData(axisIndex < used));
         };
         showAxesFor(choice.getData());
         choice.subscribe(showAxesFor);
-        axes.forEach((axis, index) => form.textField(AXES[index], axis.text, { visible: axis.visible }));
+        axes.forEach((axis, index) => form.textField(AddTrackForm.#AXES[index], axis.text, { visible: axis.visible }));
         return axes;
     }
 
@@ -122,14 +121,14 @@ export class AddTrackForm {
             case 'select':
                 return { slot: choice };
             case 'move':
-                return { direction: MOVE_DIRECTIONS[choice] };
+                return { direction: this.#moveDirections()[choice] };
             default:
-                return { target: this.#target(TARGET_OPTIONS[this.#type][choice], fields) };
+                return { target: this.#target(AddTrackForm.#TARGET_OPTIONS[this.#type][choice], fields) };
         }
     }
 
     #target(option, fields) {
-        if (CARDINAL_DIRECTIONS.includes(option))
+        if (Targeting.CARDINAL_DIRECTIONS.includes(option))
             return { kind: 'cardinal', direction: option };
         switch (option) {
             case 'rotation': {
@@ -143,7 +142,7 @@ export class AddTrackForm {
             case 'block':
                 return this.#viewedBlockTarget();
             case 'entity': {
-                const entity = getViewedEntity(this.#player);
+                const entity = Targeting.getViewedEntity(this.#player);
                 if (entity === void 0)
                     throw new InvalidTrackTargetError({ translate: 'commands.playerlook.entity.noentity' });
                 return { kind: 'entity', entity };
@@ -155,15 +154,19 @@ export class AddTrackForm {
 
     #viewedBlockTarget() {
         if (this.#type === 'look') {
-            const location = getViewedBlockFaceLocation(this.#player);
+            const location = Targeting.getViewedBlockFaceLocation(this.#player);
             if (location !== void 0)
                 return { kind: 'location', location: { x: location.x, y: location.y, z: location.z } };
         } else {
-            const block = getViewedBlock(this.#player);
+            const block = Targeting.getViewedBlock(this.#player);
             if (block !== void 0)
                 return { kind: 'block', block };
         }
         throw new InvalidTrackTargetError({ translate: 'commands.playerlook.block.noblock' });
+    }
+
+    #moveDirections() {
+        return Object.keys(Understudy.RELATIVE_DIRECTIONS);
     }
 
     #numbers(fields) {
