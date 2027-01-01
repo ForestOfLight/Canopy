@@ -21,12 +21,15 @@ export class TimelineForm {
     static ROWS_PER_PAGE = 13;
     static HEADER_INTERVAL = 5;
     static MAX_PAGES = Timeline.MAX_LOOP_LENGTH / Timeline.PAGE_WIDTH;
+    static BLOCK_SIZE = (TimelineForm.ROWS_PER_PAGE + 1) * TimelineForm.ROW_STRIDE;
+    static CLIENT_PAGE_LIMIT = 2;
 
     #player;
     #understudy;
     #page;
     #trackPage;
     #rows = [];
+    #blockPages = [];
 
     constructor(player, understudy, page = 0, trackPage = 0) {
         this.#player = player;
@@ -41,6 +44,15 @@ export class TimelineForm {
 
     static trackPageCount(timeline) {
         return Math.max(1, Math.ceil(timeline.tracks.length / TimelineForm.ROWS_PER_PAGE));
+    }
+
+    static pageOptionMarker(page) {
+        const digits = String(page + 1).split('').map(digit => `§${digit}`).join('');
+        return `§q${digits}§q`;
+    }
+
+    static #usesClientPages(pageCount) {
+        return pageCount > 1 && pageCount <= TimelineForm.CLIENT_PAGE_LIMIT;
     }
 
     static trackPageOf(timeline, track) {
@@ -71,11 +83,14 @@ export class TimelineForm {
         ] });
         const firstRow = this.#trackPage * TimelineForm.ROWS_PER_PAGE;
         this.#rows = timeline.tracks.slice(firstRow, firstRow + TimelineForm.ROWS_PER_PAGE);
-        this.#addHeader(form, this.#longestLoop(timeline));
-        for (const track of this.#rows)
-            this.#addRow(form, track, timeline.loopLength);
+        this.#blockPages = TimelineForm.#usesClientPages(pageCount) ? Array.from({ length: pageCount }, (_, page) => page) : [this.#page];
+        for (const page of this.#blockPages)
+            this.#addBlock(form, timeline, page);
         form.slider({ translate: 'simplayer.timeline.looplength' }, Timeline.MIN_LOOP_LENGTH, Timeline.MAX_LOOP_LENGTH, { valueStep: 1, defaultValue: timeline.loopLength });
-        this.#addPageSlider(form, TimelineForm.PAGE_MARKER, 'simplayer.timeline.page', this.#page, pageCount);
+        if (this.#blockPages.length > 1)
+            this.#addPageDropdown(form, pageCount);
+        else
+            this.#addPageSlider(form, TimelineForm.PAGE_MARKER, 'simplayer.timeline.page', this.#page, pageCount);
         this.#addPageSlider(form, TimelineForm.TRACK_PAGE_MARKER, 'simplayer.timeline.trackpage', this.#trackPage, trackPageCount);
         form.toggle({ rawtext: [{ text: TimelineForm.SETTINGS_MARKER }, { translate: 'simplayer.timeline.settings.open' }] }, { defaultValue: false });
         form.label({ rawtext: this.#pageLabel(pageCount, trackPageCount) });
@@ -85,12 +100,20 @@ export class TimelineForm {
 
     apply(formValues) {
         const timeline = this.#timeline;
-        const trailingStart = (this.#rows.length + 1) * TimelineForm.ROW_STRIDE;
-        const selectedPage = this.#selectedPage(formValues[trailingStart + 1], this.#page, TimelineForm.pageCount(timeline));
+        const clientPages = this.#blockPages.length > 1;
+        const trailingStart = clientPages ? this.#blockPages.length * TimelineForm.BLOCK_SIZE : (this.#rows.length + 1) * TimelineForm.ROW_STRIDE;
+        const selectedPage = clientPages
+            ? this.#selectedIndex(formValues[trailingStart + 1], this.#page, this.#blockPages.length)
+            : this.#selectedPage(formValues[trailingStart + 1], this.#page, TimelineForm.pageCount(timeline));
         const selectedTrackPage = this.#selectedPage(formValues[trailingStart + 2], this.#trackPage, TimelineForm.trackPageCount(timeline));
         const lengthChanged = this.#applyLoopLength(timeline, formValues[trailingStart]);
-        this.#rows.forEach((track, row) => this.#applyRow(timeline, track, row, formValues));
+        this.#blockPages.forEach((page, block) => {
+            const blockStart = clientPages ? block * TimelineForm.BLOCK_SIZE : 0;
+            this.#rows.forEach((track, row) => this.#applyRow(timeline, track, page, blockStart + (row + 1) * TimelineForm.ROW_STRIDE + 1, formValues));
+        });
         const openSettings = formValues[trailingStart + 3] === true;
+        if (clientPages)
+            this.#page = selectedPage;
         if (!lengthChanged && selectedPage === this.#page && selectedTrackPage === this.#trackPage)
             return { nextPage: void 0, nextTrackPage: void 0, openSettings };
         return {
@@ -132,17 +155,40 @@ export class TimelineForm {
             form.label({ text: '' });
     }
 
+    #addPageDropdown(form, pageCount) {
+        const options = this.#blockPages.map(page => ({ rawtext: [
+            { text: TimelineForm.pageOptionMarker(page) },
+            { translate: 'simplayer.timeline.page.current', with: [String(page + 1), String(pageCount)] }
+        ] }));
+        form.dropdown({ rawtext: [{ text: TimelineForm.PAGE_MARKER }, { translate: 'simplayer.timeline.page' }] }, options, { defaultValueIndex: this.#page });
+    }
+
     #pageLabel(pageCount, trackPageCount) {
-        const rawtext = [{ text: TimelineForm.PAGE_MARKER }, { translate: 'simplayer.timeline.page.current', with: [String(this.#page + 1), String(pageCount)] }];
-        if (trackPageCount > 1)
-            rawtext.push({ text: '   ' }, { translate: 'simplayer.timeline.trackpage.current', with: [String(this.#trackPage + 1), String(trackPageCount)] });
+        const rawtext = [{ text: TimelineForm.PAGE_MARKER }];
+        if (this.#blockPages.length === 1)
+            rawtext.push({ translate: 'simplayer.timeline.page.current', with: [String(this.#page + 1), String(pageCount)] });
+        if (trackPageCount > 1) {
+            if (this.#blockPages.length === 1)
+                rawtext.push({ text: '   ' });
+            rawtext.push({ translate: 'simplayer.timeline.trackpage.current', with: [String(this.#trackPage + 1), String(trackPageCount)] });
+        }
         return rawtext;
     }
 
-    #addHeader(form, longestLoop) {
+    #addBlock(form, timeline, page) {
+        this.#addHeader(form, page, this.#longestLoop(timeline));
+        for (const track of this.#rows)
+            this.#addRow(form, track, page, timeline.loopLength);
+        if (this.#blockPages.length === 1)
+            return;
+        for (let element = (this.#rows.length + 1) * TimelineForm.ROW_STRIDE; element < TimelineForm.BLOCK_SIZE; element++)
+            form.label('');
+    }
+
+    #addHeader(form, page, longestLoop) {
         form.label(TimelineForm.HEADER_MARKER);
         for (let column = 0; column < Timeline.PAGE_WIDTH; column++) {
-            const tick = this.#offsetAt(column) + 1;
+            const tick = TimelineForm.#offsetAt(page, column) + 1;
             const numbered = tick % TimelineForm.HEADER_INTERVAL === 0 && tick <= longestLoop;
             form.label(numbered ? `${TimelineForm.HEADER_MARKER}${tick}` : TimelineForm.HEADER_MARKER);
         }
@@ -152,11 +198,11 @@ export class TimelineForm {
         return Math.max(timeline.loopLength, ...timeline.tracks.map(track => track.effectiveLength(timeline.loopLength)));
     }
 
-    #addRow(form, track, loopLength) {
+    #addRow(form, track, page, loopLength) {
         form.label({ rawtext: [{ text: TimelineForm.ROW_MARKER }, ...track.labelParts()] });
         const length = track.effectiveLength(loopLength);
         for (let column = 0; column < Timeline.PAGE_WIDTH; column++) {
-            const offset = this.#offsetAt(column);
+            const offset = TimelineForm.#offsetAt(page, column);
             if (offset < length)
                 form.toggle(`${TimelineForm.CELL_MARKER}${offset + 1}`, { defaultValue: track.isActive(offset) });
             else
@@ -164,12 +210,11 @@ export class TimelineForm {
         }
     }
 
-    #applyRow(timeline, track, row, formValues) {
+    #applyRow(timeline, track, page, cellStart, formValues) {
         if (timeline.getTrack(track.key) !== track)
             return;
-        const cellStart = (row + 1) * TimelineForm.ROW_STRIDE + 1;
         for (let column = 0; column < Timeline.PAGE_WIDTH; column++)
-            track.setActive(this.#offsetAt(column), formValues[cellStart + column] === true, timeline.loopLength);
+            track.setActive(TimelineForm.#offsetAt(page, column), formValues[cellStart + column] === true, timeline.loopLength);
     }
 
     #applyLoopLength(timeline, loopLength) {
@@ -178,13 +223,19 @@ export class TimelineForm {
         return timeline.setLoopLength(loopLength);
     }
 
-    #offsetAt(column) {
-        return this.#page * Timeline.PAGE_WIDTH + column;
+    static #offsetAt(page, column) {
+        return page * Timeline.PAGE_WIDTH + column;
     }
 
     #selectedPage(pageNumber, currentPage, pageCount) {
-        if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > pageCount)
+        if (!Number.isInteger(pageNumber))
             return currentPage;
-        return pageNumber - 1;
+        return this.#selectedIndex(pageNumber - 1, currentPage, pageCount);
+    }
+
+    #selectedIndex(index, currentIndex, count) {
+        if (!Number.isInteger(index) || index < 0 || index >= count)
+            return currentIndex;
+        return index;
     }
 }

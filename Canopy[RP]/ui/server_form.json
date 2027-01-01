@@ -404,7 +404,7 @@
 							"toggle": "@server_form.canopy_timeline_hidden_item",
 							"slider": "@server_form.canopy_timeline_page_row",
 							"step_slider": "@server_form.canopy_timeline_hidden_item",
-							"dropdown": "@server_form.canopy_timeline_hidden_item",
+							"dropdown": "@server_form.canopy_timeline_page_dropdown_row",
 							"input": "@server_form.canopy_timeline_hidden_item",
 							"header": "@server_form.canopy_timeline_hidden_item",
 							"divider": "@server_form.canopy_timeline_hidden_item",
@@ -850,7 +850,50 @@
 								"size": [ "100%", 126 ],
 								"controls": [
 									{
-										"cells@server_form.canopy_timeline_grid": {}
+										"page_1": {
+											"type": "panel",
+											"size": [ "100%", "100%" ],
+											"bindings": [
+												{
+													"binding_type": "view",
+													"source_control_name": "canopy_timeline_page_reader",
+													"source_property_name": "((#dropdown_option_text - '§q§2§q') = #dropdown_option_text)",
+													"target_property_name": "#visible",
+													"binding_condition": "always"
+												}
+											],
+											"controls": [
+												{
+													"cells@server_form.canopy_timeline_grid": {}
+												}
+											]
+										}
+									},
+									{
+										"page_2": {
+											"type": "panel",
+											"size": [ "100%", "100%" ],
+											"visible": false,
+											"clips_children": true,
+											"bindings": [
+												{
+													"binding_type": "view",
+													"source_control_name": "canopy_timeline_page_reader",
+													"source_property_name": "(not ((#dropdown_option_text - '§q§2§q') = #dropdown_option_text))",
+													"target_property_name": "#visible",
+													"binding_condition": "always"
+												}
+											],
+											"controls": [
+												{
+													"cells@server_form.canopy_timeline_grid": {
+														"size": [ 210, 252 ],
+														"offset": [ 48, -126 ],
+														"grid_dimensions": [ 21, 28 ]
+													}
+												}
+											]
+										}
 									}
 								]
 							}
@@ -1683,7 +1726,7 @@
 						},
 						{
 							"binding_type": "view",
-							"source_property_name": "(((#collection_index = 5) or (#collection_index = 10) or (#collection_index = 15) or (#collection_index = 20) or (#collection_index = 26) or (#collection_index = 31) or (#collection_index = 36) or (#collection_index = 41) or (#collection_index = 47) or (#collection_index = 52) or (#collection_index = 57) or (#collection_index = 62) or (#collection_index = 68) or (#collection_index = 73) or (#collection_index = 78) or (#collection_index = 83) or (#collection_index = 89) or (#collection_index = 94) or (#collection_index = 99) or (#collection_index = 104) or (#collection_index = 110) or (#collection_index = 115) or (#collection_index = 120) or (#collection_index = 125) or (#collection_index = 131) or (#collection_index = 136) or (#collection_index = 141) or (#collection_index = 146) or (#collection_index = 152) or (#collection_index = 157) or (#collection_index = 162) or (#collection_index = 167) or (#collection_index = 173) or (#collection_index = 178) or (#collection_index = 183) or (#collection_index = 188) or (#collection_index = 194) or (#collection_index = 199) or (#collection_index = 204) or (#collection_index = 209) or (#collection_index = 215) or (#collection_index = 220) or (#collection_index = 225) or (#collection_index = 230) or (#collection_index = 236) or (#collection_index = 241) or (#collection_index = 246) or (#collection_index = 251) or (#collection_index = 257) or (#collection_index = 262) or (#collection_index = 267) or (#collection_index = 272) or (#collection_index = 278) or (#collection_index = 283) or (#collection_index = 288) or (#collection_index = 293)) and (not ((#custom_text - '§c§e§l§r') = #custom_text)))",
+							"source_property_name": "(((#collection_index = 5) or (#collection_index = 10) or (#collection_index = 15) or (#collection_index = 20) or (#collection_index = 26) or (#collection_index = 31) or (#collection_index = 36) or (#collection_index = 41) or (#collection_index = 47) or (#collection_index = 52) or (#collection_index = 57) or (#collection_index = 62) or (#collection_index = 68) or (#collection_index = 73) or (#collection_index = 78) or (#collection_index = 83) or (#collection_index = 89) or (#collection_index = 94) or (#collection_index = 99) or (#collection_index = 104) or (#collection_index = 110) or (#collection_index = 115) or (#collection_index = 120) or (#collection_index = 125) or (#collection_index = 131) or (#collection_index = 136) or (#collection_index = 141) or (#collection_index = 146) or (#collection_index = 152) or (#collection_index = 157) or (#collection_index = 162) or (#collection_index = 167) or (#collection_index = 173) or (#collection_index = 178) or (#collection_index = 183) or (#collection_index = 188) or (#collection_index = 194) or (#collection_index = 199) or (#collection_index = 204) or (#collection_index = 209) or (#collection_index = 215) or (#collection_index = 220) or (#collection_index = 225) or (#collection_index = 230) or (#collection_index = 236) or (#collection_index = 241) or (#collection_index = 246) or (#collection_index = 251) or (#collection_index = 257) or (#collection_index = 262) or (#collection_index = 267) or (#collection_index = 272) or (#collection_index = 278) or (#collection_index = 283) or (#collection_index = 288) or (#collection_index = 293) or (#collection_index = 299) or (#collection_index = 304) or (#collection_index = 309) or (#collection_index = 314) or (#collection_index = 320) or (#collection_index = 325) or (#collection_index = 330) or (#collection_index = 335) or (#collection_index = 341) or (#collection_index = 346) or (#collection_index = 351) or (#collection_index = 356) or (#collection_index = 362) or (#collection_index = 367) or (#collection_index = 372) or (#collection_index = 377) or (#collection_index = 383) or (#collection_index = 388) or (#collection_index = 393) or (#collection_index = 398) or (#collection_index = 404) or (#collection_index = 409) or (#collection_index = 414) or (#collection_index = 419) or (#collection_index = 425) or (#collection_index = 430) or (#collection_index = 435) or (#collection_index = 440) or (#collection_index = 446) or (#collection_index = 451) or (#collection_index = 456) or (#collection_index = 461) or (#collection_index = 467) or (#collection_index = 472) or (#collection_index = 477) or (#collection_index = 482) or (#collection_index = 488) or (#collection_index = 493) or (#collection_index = 498) or (#collection_index = 503) or (#collection_index = 509) or (#collection_index = 514) or (#collection_index = 519) or (#collection_index = 524) or (#collection_index = 530) or (#collection_index = 535) or (#collection_index = 540) or (#collection_index = 545) or (#collection_index = 551) or (#collection_index = 556) or (#collection_index = 561) or (#collection_index = 566) or (#collection_index = 572) or (#collection_index = 577) or (#collection_index = 582) or (#collection_index = 587)) and (not ((#custom_text - '§c§e§l§r') = #custom_text)))",
 							"target_property_name": "#visible"
 						}
 					]
@@ -1710,7 +1753,7 @@
 						},
 						{
 							"binding_type": "view",
-							"source_property_name": "(((#collection_index = 5) or (#collection_index = 10) or (#collection_index = 15) or (#collection_index = 20) or (#collection_index = 26) or (#collection_index = 31) or (#collection_index = 36) or (#collection_index = 41) or (#collection_index = 47) or (#collection_index = 52) or (#collection_index = 57) or (#collection_index = 62) or (#collection_index = 68) or (#collection_index = 73) or (#collection_index = 78) or (#collection_index = 83) or (#collection_index = 89) or (#collection_index = 94) or (#collection_index = 99) or (#collection_index = 104) or (#collection_index = 110) or (#collection_index = 115) or (#collection_index = 120) or (#collection_index = 125) or (#collection_index = 131) or (#collection_index = 136) or (#collection_index = 141) or (#collection_index = 146) or (#collection_index = 152) or (#collection_index = 157) or (#collection_index = 162) or (#collection_index = 167) or (#collection_index = 173) or (#collection_index = 178) or (#collection_index = 183) or (#collection_index = 188) or (#collection_index = 194) or (#collection_index = 199) or (#collection_index = 204) or (#collection_index = 209) or (#collection_index = 215) or (#collection_index = 220) or (#collection_index = 225) or (#collection_index = 230) or (#collection_index = 236) or (#collection_index = 241) or (#collection_index = 246) or (#collection_index = 251) or (#collection_index = 257) or (#collection_index = 262) or (#collection_index = 267) or (#collection_index = 272) or (#collection_index = 278) or (#collection_index = 283) or (#collection_index = 288) or (#collection_index = 293)) and (not ((#custom_text - '§c§e§l§r') = #custom_text)))",
+							"source_property_name": "(((#collection_index = 5) or (#collection_index = 10) or (#collection_index = 15) or (#collection_index = 20) or (#collection_index = 26) or (#collection_index = 31) or (#collection_index = 36) or (#collection_index = 41) or (#collection_index = 47) or (#collection_index = 52) or (#collection_index = 57) or (#collection_index = 62) or (#collection_index = 68) or (#collection_index = 73) or (#collection_index = 78) or (#collection_index = 83) or (#collection_index = 89) or (#collection_index = 94) or (#collection_index = 99) or (#collection_index = 104) or (#collection_index = 110) or (#collection_index = 115) or (#collection_index = 120) or (#collection_index = 125) or (#collection_index = 131) or (#collection_index = 136) or (#collection_index = 141) or (#collection_index = 146) or (#collection_index = 152) or (#collection_index = 157) or (#collection_index = 162) or (#collection_index = 167) or (#collection_index = 173) or (#collection_index = 178) or (#collection_index = 183) or (#collection_index = 188) or (#collection_index = 194) or (#collection_index = 199) or (#collection_index = 204) or (#collection_index = 209) or (#collection_index = 215) or (#collection_index = 220) or (#collection_index = 225) or (#collection_index = 230) or (#collection_index = 236) or (#collection_index = 241) or (#collection_index = 246) or (#collection_index = 251) or (#collection_index = 257) or (#collection_index = 262) or (#collection_index = 267) or (#collection_index = 272) or (#collection_index = 278) or (#collection_index = 283) or (#collection_index = 288) or (#collection_index = 293) or (#collection_index = 299) or (#collection_index = 304) or (#collection_index = 309) or (#collection_index = 314) or (#collection_index = 320) or (#collection_index = 325) or (#collection_index = 330) or (#collection_index = 335) or (#collection_index = 341) or (#collection_index = 346) or (#collection_index = 351) or (#collection_index = 356) or (#collection_index = 362) or (#collection_index = 367) or (#collection_index = 372) or (#collection_index = 377) or (#collection_index = 383) or (#collection_index = 388) or (#collection_index = 393) or (#collection_index = 398) or (#collection_index = 404) or (#collection_index = 409) or (#collection_index = 414) or (#collection_index = 419) or (#collection_index = 425) or (#collection_index = 430) or (#collection_index = 435) or (#collection_index = 440) or (#collection_index = 446) or (#collection_index = 451) or (#collection_index = 456) or (#collection_index = 461) or (#collection_index = 467) or (#collection_index = 472) or (#collection_index = 477) or (#collection_index = 482) or (#collection_index = 488) or (#collection_index = 493) or (#collection_index = 498) or (#collection_index = 503) or (#collection_index = 509) or (#collection_index = 514) or (#collection_index = 519) or (#collection_index = 524) or (#collection_index = 530) or (#collection_index = 535) or (#collection_index = 540) or (#collection_index = 545) or (#collection_index = 551) or (#collection_index = 556) or (#collection_index = 561) or (#collection_index = 566) or (#collection_index = 572) or (#collection_index = 577) or (#collection_index = 582) or (#collection_index = 587)) and (not ((#custom_text - '§c§e§l§r') = #custom_text)))",
 							"target_property_name": "#visible"
 						}
 					]
@@ -1840,6 +1883,65 @@
 	"canopy_timeline_hidden_item": {
 		"type": "panel",
 		"size": [ 0, 0 ]
+	},
+	"canopy_timeline_page_dropdown_row": {
+		"type": "panel",
+		"size": [ "100%", "100%c" ],
+		"bindings": [
+			{
+				"binding_name": "#custom_text",
+				"binding_type": "collection",
+				"binding_collection_name": "custom_form"
+			},
+			{
+				"binding_type": "view",
+				"source_property_name": "(not ((#custom_text - '§p§a§g§r') = #custom_text))",
+				"target_property_name": "#visible"
+			}
+		],
+		"controls": [
+			{
+				"canopy_timeline_page_reader": {
+					"type": "panel",
+					"size": [ 0, 0 ],
+					"bindings": [
+						{
+							"binding_name": "#dropdown_option_text",
+							"binding_type": "collection",
+							"binding_collection_name": "custom_form",
+							"binding_condition": "always"
+						}
+					]
+				}
+			},
+			{
+				"content": {
+					"type": "stack_panel",
+					"orientation": "vertical",
+					"size": [ "100% - 24px", "100%c" ],
+					"offset": [ 12, 0 ],
+					"anchor_from": "top_left",
+					"anchor_to": "top_left",
+					"controls": [
+						{
+							"row_top": {
+								"type": "panel",
+								"size": [ "100%", 6 ]
+							}
+						},
+						{
+							"dropdown@server_form.custom_dropdown": {}
+						},
+						{
+							"row_bottom": {
+								"type": "panel",
+								"size": [ "100%", 6 ]
+							}
+						}
+					]
+				}
+			}
+		]
 	},
 	"canopy_timeline_track_page_row": {
 		"type": "panel",

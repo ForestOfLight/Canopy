@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { scheduler } from '@forestoflight/minecraft-vitest-mocks';
 import { TimelineForm } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelineForm';
 import { TimelineSettingsForm } from '../../../../../../../Canopy[BP]/scripts/src/classes/simplayer/timeline/TimelineSettingsForm';
@@ -91,7 +92,7 @@ describe('TimelineForm', () => {
         });
 
         it('numbers the header for the tick page being shown', () => {
-            timeline.setLoopLength(40);
+            timeline.setLoopLength(60);
             const header = new TimelineForm(player, understudy, 1).build().elements.slice(0, STRIDE);
             expect(header[5].text).toBe(`${TimelineForm.HEADER_MARKER}25`);
             expect(header[20].text).toBe(`${TimelineForm.HEADER_MARKER}40`);
@@ -121,9 +122,9 @@ describe('TimelineForm', () => {
         });
 
         it('leaves the header blank past the end of the longest loop', () => {
-            timeline.setLoopLength(30);
-            const header = new TimelineForm(player, understudy, 1).build().elements.slice(0, STRIDE);
-            expect(header[10].text).toBe(`${TimelineForm.HEADER_MARKER}30`);
+            timeline.setLoopLength(50);
+            const header = new TimelineForm(player, understudy, 2).build().elements.slice(0, STRIDE);
+            expect(header[10].text).toBe(`${TimelineForm.HEADER_MARKER}50`);
             expect(header[15].text).toBe(TimelineForm.HEADER_MARKER);
             expect(header[20].text).toBe(TimelineForm.HEADER_MARKER);
         });
@@ -230,10 +231,10 @@ describe('TimelineForm', () => {
         });
 
         it('labels cells with their one-indexed tick and disables cells past the loop', () => {
-            timeline.setLoopLength(30);
-            const form = new TimelineForm(player, understudy, 1).build();
-            expect(form.elements[cellIndex(ATTACK, 0)].label).toBe(`${TimelineForm.CELL_MARKER}21`);
-            expect(form.elements[cellIndex(ATTACK, 9)].label).toBe(`${TimelineForm.CELL_MARKER}30`);
+            timeline.setLoopLength(50);
+            const form = new TimelineForm(player, understudy, 2).build();
+            expect(form.elements[cellIndex(ATTACK, 0)].label).toBe(`${TimelineForm.CELL_MARKER}41`);
+            expect(form.elements[cellIndex(ATTACK, 9)].label).toBe(`${TimelineForm.CELL_MARKER}50`);
             expect(form.elements[cellIndex(ATTACK, 10)].label).toBe(`${TimelineForm.CELL_MARKER}${TimelineForm.DISABLED_CELL_MARKER}`);
         });
 
@@ -281,8 +282,8 @@ describe('TimelineForm', () => {
         });
 
         it('ignores cells past the loop on the last page', () => {
-            timeline.setLoopLength(30);
-            submit(new TimelineForm(player, understudy, 1), values => { values[cellIndex(ATTACK, 15)] = true; });
+            timeline.setLoopLength(50);
+            submit(new TimelineForm(player, understudy, 2), values => { values[cellIndex(ATTACK, 15)] = true; });
             expect(timeline.isEmpty()).toBe(true);
         });
 
@@ -468,6 +469,127 @@ describe('TimelineForm', () => {
             const form = new TimelineForm(player, understudy, 4).build();
             expect(form.elements[cellIndex(ATTACK, 0)].label).toBe(`${TimelineForm.CELL_MARKER}1`);
             expect(form.elements.at(-1).text.rawtext[1]).toEqual({ translate: 'simplayer.timeline.page.current', with: ['1', '1'] });
+        });
+    });
+
+    describe('with two tick pages', () => {
+        const BLOCK = (BASE_ROWS + 1) * STRIDE;
+        const TWO = { loop: 2 * BLOCK, page: 2 * BLOCK + 1, trackPage: 2 * BLOCK + 2, settings: 2 * BLOCK + 3, label: 2 * BLOCK + 4 };
+
+        function blockCellIndex(page, row, column) {
+            return page * BLOCK + cellIndex(row, column);
+        }
+
+        function submit(timelineForm, edit) {
+            const values = defaultValues(timelineForm.build());
+            edit(values);
+            return timelineForm.apply(values);
+        }
+
+        beforeEach(() => {
+            timeline.setLoopLength(40);
+        });
+
+        it('sends both tick pages in one form, one fixed-size block each', () => {
+            const form = new TimelineForm(player, understudy).build();
+            expect(form.elements).toHaveLength(2 * BLOCK + 5);
+            expect(form.elements[BLOCK + 5].text).toBe(`${TimelineForm.HEADER_MARKER}25`);
+            expect(form.elements[BLOCK + rowIndex(ATTACK)].text.rawtext[1]).toEqual({ translate: 'simplayer.action.attack' });
+            expect(form.elements[blockCellIndex(1, ATTACK, 0)].label).toBe(`${TimelineForm.CELL_MARKER}21`);
+            expect(form.elements[blockCellIndex(0, ATTACK, 0)].label).toBe(`${TimelineForm.CELL_MARKER}1`);
+        });
+
+        it('pads a block with empty labels when it has fewer than thirteen rows', () => {
+            timeline.tracks.forEach(track => track.type !== 'attack' && timeline.remove(track.key));
+            const form = new TimelineForm(player, understudy).build();
+            expect(form.elements).toHaveLength(2 * BLOCK + 5);
+            expect(form.elements.slice(2 * STRIDE, BLOCK).every(element => element.type === 'label' && element.text === '')).toBe(true);
+            expect(form.elements[blockCellIndex(1, ATTACK, 19)].label).toBe(`${TimelineForm.CELL_MARKER}40`);
+        });
+
+        it('offers a page dropdown at the current page in place of the page slider', () => {
+            const dropdown = new TimelineForm(player, understudy, 1).build().elements[TWO.page];
+            expect(dropdown.type).toBe('dropdown');
+            expect(dropdown.label).toEqual({ rawtext: [{ text: TimelineForm.PAGE_MARKER }, { translate: 'simplayer.timeline.page' }] });
+            expect(dropdown.items).toEqual([0, 1].map(page => ({ rawtext: [
+                { text: TimelineForm.pageOptionMarker(page) },
+                { translate: 'simplayer.timeline.page.current', with: [String(page + 1), '2'] }
+            ] })));
+            expect(dropdown.options).toEqual({ defaultValueIndex: 1 });
+        });
+
+        it('gives every page option a marker that no other page option contains', () => {
+            const markers = Array.from({ length: TimelineForm.MAX_PAGES }, (_, page) => TimelineForm.pageOptionMarker(page));
+            expect(new Set(markers).size).toBe(markers.length);
+            for (const marker of markers)
+                expect(markers.filter(other => other.includes(marker))).toEqual([marker]);
+        });
+
+        it('gates the second page in the resource pack on its option marker', () => {
+            const serverForm = readFileSync(new URL('../../../../../../../Canopy[RP]/ui/server_form.json', import.meta.url), 'utf8');
+            expect(serverForm).toContain(`'${TimelineForm.pageOptionMarker(1)}'`);
+        });
+
+        it('leaves the tick page out of the heading label', () => {
+            expect(new TimelineForm(player, understudy).build().elements.at(-1).text).toEqual({ rawtext: [{ text: TimelineForm.PAGE_MARKER }] });
+        });
+
+        it('keeps the track page in the heading label when there is more than one', () => {
+            addExtraTracks(timeline, 1);
+            expect(new TimelineForm(player, understudy, 0, 1).build().elements.at(-1).text).toEqual({ rawtext: [
+                { text: TimelineForm.PAGE_MARKER },
+                { translate: 'simplayer.timeline.trackpage.current', with: ['2', '2'] }
+            ] });
+        });
+
+        it('applies cells on both pages from one submit and closes', () => {
+            const result = submit(new TimelineForm(player, understudy), values => {
+                values[blockCellIndex(0, ATTACK, 3)] = true;
+                values[blockCellIndex(1, JUMP, 4)] = true;
+            });
+            expect(timeline.getTrack('attack').activeOffsets()).toEqual([3]);
+            expect(timeline.getTrack('jump').activeOffsets()).toEqual([24]);
+            expect(result).toEqual({ nextPage: void 0, nextTrackPage: void 0, openSettings: false });
+        });
+
+        it('does not reopen when only the page dropdown changes', () => {
+            const result = submit(new TimelineForm(player, understudy), values => { values[TWO.page] = 1; });
+            expect(result.nextPage).toBeUndefined();
+        });
+
+        it('reopens on the page chosen in the dropdown after a loop length change', () => {
+            const result = submit(new TimelineForm(player, understudy), values => {
+                values[TWO.page] = 1;
+                values[TWO.loop] = 60;
+            });
+            expect(result.nextPage).toBe(1);
+        });
+
+        it.each([-1, 2, 1.5, '1', undefined])('reopens on the built page for invalid dropdown value %j', (value) => {
+            const result = submit(new TimelineForm(player, understudy, 1), values => {
+                values[TWO.page] = value;
+                values[TWO.loop] = 60;
+            });
+            expect(result.nextPage).toBe(1);
+        });
+
+        it('reopens on a newly selected track page', () => {
+            addExtraTracks(timeline, 1);
+            const result = submit(new TimelineForm(player, understudy), values => { values[TWO.trackPage] = 2; });
+            expect(result).toMatchObject({ nextPage: 0, nextTrackPage: 1 });
+        });
+
+        it('opens the settings on the page chosen in the dropdown', async () => {
+            const timelineForm = new TimelineForm(player, understudy);
+            const form = timelineForm.build();
+            const values = defaultValues(form);
+            values[TWO.page] = 1;
+            values[TWO.settings] = true;
+            vi.spyOn(timelineForm, 'build').mockReturnValue(form);
+            form.show.mockResolvedValue({ canceled: false, formValues: values });
+            await timelineForm.show();
+            scheduler.advanceTicks(1);
+            expect(TimelineSettingsForm).toHaveBeenCalledWith(player, understudy, 1, 0);
         });
     });
 });
